@@ -1,0 +1,30 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# macOS / OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Auto-downloaded datasets (regenerated automatically by live_cnn_benchmark.py)
+data_mnist/
+
+# Platform-specific compiled shared libraries & app bundles
+# (Rebuilt automatically via export_cpp_tree.py and build_macos_app.py)
+models/*.dylib
+models/*.so
+models/*.dll
+HeteroSched.app/
+
+# Local scratch, runtime logs & midsem archive backups
+logs/
+backups/
+PROJECT_HANDOFF-2.md
+
+# Virtual environments
+.venv/
+venv/
+env/

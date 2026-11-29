@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>SRS v1.0 Midsem — HeteroSched (24 Sept 2026)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body {
+    font-family: "Charter", "Georgia", "Times New Roman", serif;
+    color: #0f172a;
+    background: #ffffff;
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 0 20px;
+    font-size: 10pt;
+    line-height: 1.48;
+  }
+  h1 {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17pt;
+    color: #0f172a;
+    margin: 0 0 3px 0;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 12.2pt;
+    color: #0f172a;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 3px;
+    margin: 18px 0 8px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5pt;
+    color: #1e293b;
+    margin: 12px 0 5px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 5px 0 7px 0; text-align: justify; }
+  ul { margin: 5px 0 9px 20px; }
+  li { margin-bottom: 3.5px; }
+  hr { border: none; border-top: 1px solid #cbd5e1; margin: 14px 0; }
+  code {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 8.6pt;
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .math {
+    font-family: "Times New Roman", "Cambria Math", Georgia, serif;
+    font-style: italic;
+  }
+  .math sub, .math sup { font-style: normal; font-size: 75%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px 0;
+    font-size: 8.8pt;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f8fafc; font-weight: 600; color: #0f172a; }
+  .code-wrap {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    margin: 8px 0 12px 0;
+    page-break-inside: avoid;
+  }
+  .code-hdr {
+    background: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 3px 8px;
+    font-family: -apple-system, sans-serif;
+    font-size: 7.8pt;
+    font-weight: 600;
+    color: #475569;
+  }
+  pre {
+    margin: 0;
+    padding: 8px 10px;
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 8.2pt;
+    overflow-x: auto;
+    background: #fafafa;
+  }
+  .formula {
+    margin: 8px 0;
+    padding: 7px 14px;
+    background: #f8fafc;
+    border-left: 3px solid #334155;
+    text-align: center;
+    font-size: 10.2pt;
+  }
+  .fig-box {
+    margin: 12px 0 14px 0;
+    page-break-inside: avoid;
+    text-align: center;
+  }
+  .fig-cap {
+    font-family: -apple-system, sans-serif;
+    font-size: 8.6pt;
+    color: #475569;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .sig-grid {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    page-break-inside: avoid;
+    font-family: -apple-system, sans-serif;
+    font-size: 9.2pt;
+  }
+  .sig-box { border-top: 1px solid #334155; padding-top: 6px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<h1>Software Requirements Specification (SRS — Mid-Semester Baseline v1.0)</h1>
+<h2>AI-Driven Runtime Scheduling System for Heterogeneous CPU–GPU Architecture</h2>
+<hr/>
+<table><thead><tr><th>Institutional &amp; Document Metadata</th><th>Details</th></tr></thead><tbody>
+<tr><td><strong>Institute</strong></td><td>Vishwakarma Institute of Technology (VIT), Pune <em>(An Autonomous Institute affiliated to Savitribai Phule Pune University)</em></td></tr>
+<tr><td><strong>Department</strong></td><td>Department of Computer Engineering</td></tr>
+<tr><td><strong>Course / Subject</strong></td><td>Engineering Research and Innovation (ERI) — Form FF No. 180</td></tr>
+<tr><td><strong>Academic Year &amp; Semester</strong></td><td>2026–2027 · Semester V · Division CS-B · <strong>Group No. 7</strong></td></tr>
+<tr><td><strong>Document Identifier</strong></td><td><code>VIT-COMP-ERI-FF180-G07-SRS-V1</code></td></tr>
+<tr><td><strong>Standard Conformance</strong></td><td>IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018</td></tr>
+<tr><td><strong>Project Commencement Date</strong></td><td>15 July 2026</td></tr>
+<tr><td><strong>Baseline Release Date</strong></td><td><strong>24 September 2026</strong> <em>(ERI Mid-Semester Review Submission)</em></td></tr>
+<tr><td><strong>Document Version</strong></td><td>Version 1.0 (Mid-Semester Baseline)</td></tr>
+<tr><td><strong>Project Team (Group 7)</strong></td><td>Ayush Rajendra Wable · Atharv Rahul Bacchewar · Shivam Sanjay Badgujar · Atharva Dyaneshwar Bagade</td></tr>
+<tr><td><strong>Internal Guide</strong></td><td>Prof. Vidula Meshram</td></tr>
+</tbody></table>
+<hr/>
+<h2>Revision History (15 July 2026 – 24 September 2026)</h2>
+<table><thead><tr><th>Version</th><th>Date</th><th>Author(s)</th><th>Summary of Progress</th></tr></thead><tbody>
+<tr><td><strong>0.1</strong></td><td>15 July 2026</td><td>Group 7</td><td>Project initiation, problem identification, and survey of static/dynamic/work-stealing CPU–GPU schedulers (OpenMP, oneTBB, StarPU, CUDA, ROCm/HIP).</td></tr>
+<tr><td><strong>0.4</strong></td><td>05 August 2026</td><td>Ayush R. Wable, Group 7</td><td>Finalized 7-layer system architecture, 9 core objectives, and runtime feature set in Form FF-180.</td></tr>
+<tr><td><strong>0.8</strong></td><td>04 September 2026</td><td>Ayush R. Wable</td><td>Specified Stage 4 offline oracle profiler (<code>build_dataset.py</code>), supervised learning policy (<code>train_scheduler.py</code>), and safety fallback (<code>fallback_heuristic.py</code>).</td></tr>
+<tr><td><strong>1.0</strong></td><td><strong>24 September 2026</strong></td><td>Group 7</td><td><strong>Formal ERI Mid-Semester SRS Release.</strong> Incorporates 7-model inference-latency tradeoff specification (<code>compare_models.py</code>), Roofline ridge-point heuristic, and Scheduling Tax Bypass (<span class="math">τ</span>) alongside Stage 5–7 End-Semester target requirements.</td></tr>
+</tbody></table>
+<hr/>
+<h2>1. Introduction</h2>
+<h3>1.1 Purpose</h3>
+<p>This document specifies the Mid-Semester Software Requirements Baseline (v1.0) for the <em>AI-Driven Runtime Scheduling System for Heterogeneous CPU–GPU Architecture</em>, initiated on <strong>15 July 2026</strong> under VIT Pune&#x27;s Engineering Research and Innovation (ERI) curriculum. It captures both the verified Mid-Semester vertical slice (Stages 1–4) and the formal engineering requirements governing End-Semester runtime integration, native hot-path optimization, and multi-workload evaluation (Stages 5–7).</p>
+<h3>1.2 Product Scope</h3>
+<p>Traditional heterogeneous schedulers (OpenMP, Intel oneTBB, CUDA/HIP static placement) rely on fixed, hand-tuned rules that fail to adapt across compute-bound and memory-bound workloads. Conversely, heavy neural schedulers introduce scheduling latency exceeding fine-grained kernel execution times. This system introduces a lightweight, explainable machine-learning scheduling engine paired with a hardware Roofline safety fallback and self-aware overhead gating.</p>
+<h3>1.3 Definitions &amp; Acronyms</h3>
+<ul>
+<li><strong>Arithmetic Intensity (AI):</strong> <span class="math">FLOPs / Bytes Transferred</span>.</li>
+<li><strong>Oracle Label:</strong> Offline ground-truth faster device (<span class="math">argmin<sub>d ∈ {CPU,GPU</sub>} T<sub>d</sub></span>) used strictly during dataset generation and post-hoc evaluation.</li>
+<li><strong>Ridge Point:</strong> Hardware ratio <span class="math">Peak<sub>FLOPs</sub> / Peak<sub>BW</sub></span> (<code>52.3 FLOPs/B</code> on discrete GPU vs. <code>1.25 FLOPs/B</code> on host CPU).</li>
+<li><strong>Scheduling Tax (<span class="math">τ</span>):</strong> Ratio of model inference latency to task execution time (<span class="math">T<sub>model</sub> / T<sub>task</sub></span>).</li>
+</ul>
+<hr/>
+<h2>2. Overall Description</h2>
+<h3>2.1 System Architecture (7-Layer FF-180 Specification)</h3>
+<ul>
+<li><strong>User Application Layer:</strong> Submits heterogeneous compute tasks (<code>matmul</code>, <code>vector_add</code>, <code>memcopy</code>, and planned Endsem CNN/FFT/SpMV/DAG pipelines).</li>
+<li><strong>Task Characterization Module (<code>workloads.py</code>):</strong> Extracts pre-execution task size, estimated FLOPs, estimated memory footprint, arithmetic intensity, and dependency depth in <span class="math">O(1)</span> time.</li>
+<li><strong>AI-Driven Scheduling Engine (<code>scheduler_engine.py</code>, <code>fallback_heuristic.py</code>):</strong> Combines the supervised Decision Tree classifier, confidence threshold (<span class="math">0.65</span>), Scheduling Tax Bypass, and Williams Roofline fallback.</li>
+<li><strong>Runtime Core (<code>runtime_core.py</code>):</strong> Manages task dispatch, device synchronization, and execution logging (upgrading from single-queue Midsem loop to concurrent Dual-Queue EFT execution in Endsem).</li>
+<li><strong>CPU Execution Domain (<code>device_backend.py</code>):</strong> Executes host workloads via vectorized NumPy/BLAS worker threads.</li>
+<li><strong>GPU Execution Domain (<code>device_backend.py</code>):</strong> Executes accelerator kernels via PyTorch CUDA / AMD ROCm-HIP backend (with calibrated fallback simulation when discrete hardware is detached).</li>
+<li><strong>Monitoring &amp; Profiling Layer (<code>benchmark.py</code>, <code>logs/</code>):</strong> Captures execution time, scheduling overhead, and oracle agreement to feed runtime adaptation.</li>
+</ul>
+<h3>2.2 Mid-Semester Schedule Completed (15 July – 24 September 2026)</h3>
+<ul>
+<li><strong>15 July – 31 July 2026:</strong> Literature review of 10 foundational papers across OpenMP, StarPU, HEFT, and ML-guided scheduling.</li>
+<li><strong>01 August – 20 August 2026:</strong> Problem formulation, decision parameter selection, and 7-layer system design (FF-180 submission).</li>
+<li><strong>21 August – 15 September 2026:</strong> Implementation of task characterization, CPU/GPU execution backend, offline oracle dataset builder, and supervised training pipeline.</li>
+<li><strong>16 September – 24 September 2026:</strong> Multi-model latency vs. accuracy study across 7 classifiers, Roofline + Tax Bypass integration, baseline benchmark harness, and ERI Mid-Semester SRS v1.0 release.</li>
+</ul>
+<hr/>
+<h2>3. Specific Requirements (Midsem Verified &amp; Endsem Target)</h2>
+<h3>3.1 Functional Requirements</h3>
+<ul>
+<li><strong><code>FR-01</code> (Pre-Execution Characterization):</strong> The system SHALL compute <code>task_size</code>, <code>est_flops</code>, <code>est_memory_bytes</code>, <code>compute_intensity</code>, and <code>dependency_depth</code> without executing the task. <em>(Status at 24 Sept: Implemented)</em></li>
+<li><strong><code>FR-02</code> (Offline Oracle Profiling):</strong> <code>build_dataset.py</code> SHALL execute task sweeps across CPU and GPU backends to construct labeled training observations (<code>best_device</code>). <em>(Status at 24 Sept: Implemented)</em></li>
+<li><strong><code>FR-03</code> (Pareto Model Selection):</strong> <code>compare_models.py</code> SHALL evaluate candidate classifiers (<code>Decision Tree</code>, <code>Random Forest</code>, <code>Gradient Boosting</code>, <code>Logistic Regression</code>, <code>KNN</code>, <code>SVM</code>, <code>Naive Bayes</code>) on both accuracy and per-decision microsecond latency. <em>(Status at 24 Sept: Implemented)</em></li>
+<li><strong><code>FR-04</code> (Scheduling Tax Bypass):</strong> <code>SchedulingEngine.decide()</code> SHALL bypass ML inference when estimated CPU execution duration is shorter than measured ML decision latency. <em>(Status at 24 Sept: Implemented)</em></li>
+<li><strong><code>FR-05</code> (Confidence-Gated Roofline Fallback):</strong> Predictions with confidence <span class="math">< 0.65</span> (or cold-start runs without a model) SHALL route via <code>roofline_choice()</code>. <em>(Status at 24 Sept: Implemented)</em></li>
+<li><strong><code>FR-06</code> (Endsem Target — Expanded Kernels &amp; DAG Locality):</strong> The system SHALL expand beyond 3 synthetic kernels to include 2D Convolution, FFT, Sparse Matrix-Vector (<code>spmv</code>), and multi-stage DAGs with VRAM residency tracking (<code>data_on_gpu</code>). <em>(Target: Oct 2026)</em></li>
+<li><strong><code>FR-07</code> (Endsem Target — Compiled Native Hot Path):</strong> The trained classifier SHALL be compiled into a native C++ shared library to eliminate Python/DataFrame wrapper overhead (<span class="math">< 1 µs</span> target). <em>(Target: Oct–Nov 2026)</em></li>
+<li><strong><code>FR-08</code> (Endsem Target — Concurrent Dual-Queue &amp; Closed-Loop Feedback):</strong> The runtime SHALL execute CPU and GPU queues concurrently and dynamically adapt to runtime contention using live hardware telemetry. <em>(Target: Nov 2026)</em></li>
+</ul>
+<h3>3.2 Non-Functional Requirements</h3>
+<ul>
+<li><strong><code>NFR-01</code> (Explainability):</strong> The chosen ML policy SHALL expose human-readable <code>if/else</code> split rules (<code>FF-180</code> Section 9).</li>
+<li><strong><code>NFR-02</code> (Safety &amp; Graceful Fallback):</strong> Absence of trained model artifacts or discrete GPU drivers SHALL NEVER cause unhandled runtime crashes.</li>
+<li><strong><code>NFR-03</code> (Empirical Baseline Superiority):</strong> The scheduler SHALL outperform static-threshold, round-robin, and single-device baselines on mixed workloads.</li>
+</ul>
+<hr/>
+<h2>4. Approval &amp; Sign-Off (ERI Mid-Semester Review — 24 September 2026)</h2>
+<ul>
+<li><strong>Submitted By (CS-B, Group 7):</strong> Ayush Rajendra Wable · Atharv Rahul Bacchewar · Shivam Sanjay Badgujar · Atharva Dyaneshwar Bagade</li>
+<li><strong>Reviewed By (Internal Guide):</strong> Prof. Vidula Meshram, Dept. of Computer Engineering, VIT Pune</li>
+</ul>
+<div class="sig-grid">
+  <div class="sig-box">
+    <strong>Project Group No. 7 (CS-B)</strong><br/>
+    Ayush R. Wable · Atharv R. Bacchewar · Shivam S. Badgujar · Atharva D. Bagade<br/>
+    Dept. of Computer Engineering, VIT Pune
+  </div>
+  <div class="sig-box">
+    <strong>Prof. Vidula Meshram</strong><br/>
+    Internal Project Guide · Engineering Research &amp; Innovation (ERI)<br/>
+    Dept. of Computer Engineering, VIT Pune
+  </div>
+</div>
+</body>
+</html>

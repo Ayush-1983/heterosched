@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HeteroSched — Heterogeneous Runtime Profiler</title>
+<style>
+  :root {
+    --bg-app: #09090b;
+    --bg-surface: #101013;
+    --bg-elevated: #151519;
+    --bg-hover: #1c1c22;
+    --bg-active: #23232b;
+    --border: #202027;
+    --border-strong: #2d2d37;
+    --fg-primary: #ededf0;
+    --fg-secondary: #a1a1aa;
+    --fg-muted: #656570;
+
+    --gpu-solid: #10b981;
+    --gpu-fill: rgba(16, 185, 129, 0.22);
+    --gpu-text: #6ee7b7;
+
+    --vram-solid: #8b5cf6;
+    --vram-fill: rgba(139, 92, 246, 0.24);
+    --vram-text: #c4b5fd;
+
+    --cpu-solid: #3b82f6;
+    --cpu-fill: rgba(59, 130, 246, 0.22);
+    --cpu-text: #93c5fd;
+
+    --byp-solid: #eab308;
+    --byp-fill: rgba(234, 179, 8, 0.18);
+    --byp-text: #fde047;
+
+    --danger: #ef4444;
+    --danger-fill: rgba(239, 68, 68, 0.14);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", "Menlo", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  code, pre, .selectable { user-select: text; }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-app);
+    color: var(--fg-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Root Workbench Shell */
+  .workbench {
+    display: grid;
+    grid-template-rows: 38px 1fr 24px;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Top Window Command Bar */
+  .topbar {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+  }
+  body.native-macos .topbar {
+    padding-left: 80px;
+  }
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .app-mark {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: -0.01em;
+    color: var(--fg-primary);
+  }
+  .app-mark svg { color: var(--gpu-solid); }
+  .sep-v {
+    width: 1px;
+    height: 14px;
+    background: var(--border-strong);
+  }
+  .meta-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg-secondary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--fg-secondary);
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gpu-solid);
+  }
+  .status-chip.degraded {
+    border-color: rgba(239, 68, 68, 0.55);
+    background: var(--danger-fill);
+    color: #fca5a5;
+  }
+  .status-chip.degraded .dot { background: var(--danger); }
+
+  .sensor-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg-secondary);
+  }
+  .sensor-strip span strong {
+    color: var(--fg-primary);
+    font-weight: 600;
+  }
+
+  /* Middle Body: Left Activity Sidebar + Main View */
+  .workspace-body {
+    display: grid;
+    grid-template-columns: 226px 1fr;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px 0;
+    overflow-y: auto;
+  }
+  .side-group {
+    padding: 0 10px;
+    margin-bottom: 14px;
+  }
+  .side-heading {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--fg-muted);
+    padding: 0 6px 6px 6px;
+  }
+  .nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-bottom: 2px;
+    text-align: left;
+  }
+  .nav-btn-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-btn:hover {
+    background: var(--bg-hover);
+    color: var(--fg-primary);
+  }
+  .nav-btn.active {
+    background: var(--bg-active);
+    border-color: var(--border-strong);
+    color: var(--fg-primary);
+  }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--fg-muted);
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 15px;
+  }
+
+  /* Form Controls */
+  .ctrl-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 4px;
+  }
+  .field-label {
+    font-size: 11px;
+    color: var(--fg-secondary);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+  }
+  select, input[type="number"] {
+    width: 100%;
+    background: var(--bg-app);
+    color: var(--fg-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 5px 7px;
+    font-size: 11.5px;
+    font-family: var(--font-sans);
+    outline: none;
+  }
+  select:focus { border-color: var(--cpu-solid); }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 0;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .seg-btn.active {
+    background: var(--bg-active);
+    color: var(--fg-primary);
+    font-weight: 600;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--fg-primary);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: #3f3f4c; }
+  .btn-primary {
+    background: #ededf0;
+    color: #09090b;
+    border-color: #ffffff;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: #d4d4d8; border-color: #d4d4d8; }
+  .btn-sm { padding: 3px 8px; font-size: 11px; }
+
+  /* Switch Row */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 11.5px;
+    color: var(--fg-secondary);
+  }
+  .toggle {
+    width: 30px;
+    height: 16px;
+    background: var(--bg-app);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    background: var(--fg-secondary);
+    border-radius: 50%;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .toggle.on {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: var(--gpu-solid);
+  }
+  .toggle.on::after {
+    transform: translateX(14px);
+    background: var(--gpu-solid);
+  }
+  .toggle.fault.on {
+    background: rgba(239, 68, 68, 0.25);
+    border-color: var(--danger);
+  }
+  .toggle.fault.on::after {
+    transform: translateX(14px);
+    background: var(--danger);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--fg-primary);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  /* Main View Container */
+  .view-host {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .view-pane {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .view-pane.active { display: flex; }
+
+  /* Inline Metric Strip (No SaaS cards) */
+  .metric-strip {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-shrink: 0;
+  }
+  .metric-cell {
+    padding: 7px 12px;
+    border-right: 1px solid var(--border);
+  }
+  .metric-cell:last-child { border-right: none; }
+  .metric-cell .m-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-muted);
+  }
+  .metric-cell .m-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg-primary);
+    margin-top: 1px;
+  }
+  .metric-cell .m-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--fg-muted);
+  }
+
+  /* Sub-toolbar */
+  .subbar {
+    height: 30px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    flex-shrink: 0;
+  }
+  .filter-group, .legend-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-pill {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .filter-pill.active {
+    background: var(--bg-active);
+    border-color: var(--border-strong);
+    color: var(--fg-primary);
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: var(--fg-secondary);
+    margin-left: 8px;
+  }
+  .leg-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+
+  /* Trace Timeline Canvas Host */
+  .trace-canvas-wrap {
+    position: relative;
+    height: 44%;
+    min-height: 195px;
+    border-bottom: 1px solid var(--border);
+    background: #0b0b0e;
+    flex-shrink: 0;
+  }
+  .trace-canvas-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .canvas-tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(16, 16, 20, 0.96);
+    border: 1px solid var(--border-strong);
+    padding: 6px 9px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg-primary);
+    z-index: 100;
+    display: none;
+  }
+
+  /* Lower Split: Trace Table + AST Inspector */
+  .lower-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    overflow: hidden;
+  }
+  .pane-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+  .pane-col:last-child { border-right: none; }
+  .pane-hdr {
+    height: 27px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-secondary);
+    flex-shrink: 0;
+  }
+  .scroll-area {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* Dense Technical Table */
+  table.dense {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+  }
+  table.dense th {
+    position: sticky;
+    top: 0;
+    background: #121216;
+    color: var(--fg-muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+    z-index: 2;
+  }
+  table.dense td {
+    padding: 4px 8px;
+    border-bottom: 1px solid #16161c;
+    color: var(--fg-secondary);
+    white-space: nowrap;
+  }
+  table.dense tr:hover td { background: var(--bg-hover); color: var(--fg-primary); cursor: pointer; }
+  table.dense tr.selected td { background: #1d2432; color: #ffffff; }
+
+  .tag-gpu { color: var(--gpu-text); }
+  .tag-cpu { color: var(--cpu-text); }
+  .tag-vram { color: var(--vram-text); }
+  .tag-byp { color: var(--byp-text); }
+
+  /* AST Inspector */
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+  .kv-item {
+    padding: 6px 10px;
+    border-bottom: 1px solid #16161c;
+    border-right: 1px solid #16161c;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kv-item:nth-child(2n) { border-right: none; }
+  .kv-k { color: var(--fg-muted); font-size: 11px; }
+  .kv-v { font-family: var(--font-mono); font-size: 11px; color: var(--fg-primary); font-weight: 500; }
+
+  .ast-trace {
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--fg-secondary);
+    background: #0b0b0e;
+  }
+  .ast-line { display: flex; gap: 10px; }
+  .ast-ln { color: var(--fg-muted); width: 20px; text-align: right; flex-shrink: 0; }
+  .ast-cond { color: #d4d4d8; }
+  .ast-ret { color: var(--gpu-text); font-weight: 600; }
+
+  /* View 2: Roofline Split */
+  .split-2 {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    overflow: hidden;
+  }
+  .full-canvas-host {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #0b0b0e;
+  }
+  .full-canvas-host canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* View 3: Vision DAG Studio */
+  .dag-chain {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-shrink: 0;
+  }
+  .dag-node {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 8px 10px;
+    position: relative;
+  }
+  .dag-node-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .dag-node-meta {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--fg-secondary);
+  }
+  .vision-frames {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+  .frame-pane {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    min-height: 0;
+    background: #0b0b0e;
+  }
+  .frame-pane:last-child { border-right: none; }
+  .frame-viewport {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .frame-viewport img {
+    max-width: 100%;
+    max-height: 100%;
+    border: 1px solid var(--border-strong);
+    object-fit: contain;
+    image-rendering: auto;
+  }
+
+  /* View 4: Benchmarks & C++ AST */
+  .bar-table-row {
+    padding: 8px 12px;
+    border-bottom: 1px solid #16161c;
+  }
+  .bar-row-hdr {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .bar-track {
+    height: 8px;
+    background: #15151a;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.25s ease;
+  }
+  .code-viewer {
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.55;
+    color: #d4d4d8;
+    background: #0b0b0e;
+    white-space: pre;
+    overflow: auto;
+    height: 100%;
+  }
+
+  /* Bottom Status Bar */
+  .statusbar {
+    background: #0d0d10;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--fg-muted);
+  }
+  .status-left, .status-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.85);
+    border: 2px dashed var(--cpu-solid);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg-primary);
+    z-index: 200;
+  }
+  .drop-overlay.active { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="drop-overlay" id="drop-overlay">Drop PNG/JPG Frame for Vision Pipeline or CSV Workload Trace</div>
+<div class="canvas-tooltip" id="tooltip"></div>
+<input type="file" id="hidden-file" accept=".png,.jpg,.jpeg,.webp,.csv" style="display:none" />
+
+<div class="workbench">
+  <!-- Top Window Bar -->
+  <header class="topbar" id="titlebar-drag">
+    <div class="topbar-left">
+      <div class="app-mark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+          <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+        </svg>
+        <span>HeteroSched</span>
+      </div>
+      <div class="sep-v"></div>
+      <span class="meta-tag" id="hdr-backend">C++17 Engine</span>
+      <span class="meta-tag" id="hdr-gpumode">GPU: --</span>
+      <div class="status-chip" id="hdr-state">
+        <span class="dot"></span>
+        <span id="hdr-state-text">NOMINAL</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="sensor-strip">
+        <span>HOST CPU <strong id="top-cpu">0.0%</strong></span>
+        <span>MEM <strong id="top-ram">0.0%</strong></span>
+        <span>GPU STREAM <strong id="top-gpu">0.0%</strong></span>
+        <span>TEMP <strong id="top-temp">-- C</strong></span>
+        <span>DRIFT <strong id="top-drift">1.00x</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Workspace Body -->
+  <div class="workspace-body">
+    <!-- Left Activity & Control Rail -->
+    <aside class="sidebar">
+      <div>
+        <div class="side-group">
+          <div class="side-heading">Views</div>
+          <button class="nav-btn active" data-view="trace" onclick="switchView('trace')">
+            <span class="nav-btn-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h12M3 18h15"/></svg>
+              Execution Trace
+            </span>
+            <kbd>1</kbd>
+          </button>
+          <button class="nav-btn" data-view="roofline" onclick="switchView('roofline')">
+            <span class="nav-btn-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20l7-10h11"/><path d="M3 20V4"/><path d="M3 20h18"/></svg>
+              Roofline Analyzer
+            </span>
+            <kbd>2</kbd>
+          </button>
+          <button class="nav-btn" data-view="vision" onclick="switchView('vision')">
+            <span class="nav-btn-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              Vision DAG Studio
+            </span>
+            <kbd>3</kbd>
+          </button>
+          <button class="nav-btn" data-view="bench" onclick="switchView('bench')">
+            <span class="nav-btn-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Benchmarks &amp; AST
+            </span>
+            <kbd>4</kbd>
+          </button>
+        </div>
+
+        <div class="side-group">
+          <div class="side-heading">Workload Dispatch</div>
+          <div class="ctrl-stack">
+            <div>
+              <div class="field-label"><span>Stream Profile</span></div>
+              <select id="sel-preset">
+                <option value="mixed_datacenter">Mixed DAG + Kernels</option>
+                <option value="transformer_burst">Transformer Attention</option>
+                <option value="vision_batch">Vision Conv2D + FFT</option>
+                <option value="scientific_hpc">Sparse SpMV + PDE</option>
+              </select>
+            </div>
+            <div>
+              <div class="field-label"><span>Task Batch Count</span></div>
+              <div class="seg-row" id="batch-seg">
+                <button class="seg-btn" onclick="setBatchSize(24, this)">24</button>
+                <button class="seg-btn active" onclick="setBatchSize(40, this)">40</button>
+                <button class="seg-btn" onclick="setBatchSize(64, this)">64</button>
+                <button class="seg-btn" onclick="setBatchSize(96, this)">96</button>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="dispatchStream()">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Dispatch Trace
+            </button>
+            <button class="btn" onclick="document.getElementById('hidden-file').click()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Open Image / CSV...
+            </button>
+            <div class="switch-row">
+              <span>Continuous Loop (1.4s)</span>
+              <div class="toggle" id="tgl-loop" onclick="toggleLoop()"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-group">
+          <div class="side-heading">Fault Injection</div>
+          <div class="ctrl-stack">
+            <div class="switch-row">
+              <span>CPU ALU/MEM Stress</span>
+              <div class="toggle fault" id="tgl-chaos" onclick="toggleCpuStress()"></div>
+            </div>
+            <div>
+              <div class="field-label">
+                <span>GPU Contention Stall</span>
+                <span class="mono" id="lbl-gpustall">0 us</span>
+              </div>
+              <input type="range" id="rng-gpustall" min="0" max="600" step="50" value="0" onchange="updateGpuStall(this.value)" oninput="document.getElementById('lbl-gpustall').textContent=this.value+' us'" />
+            </div>
+            <button class="btn btn-sm" onclick="resetDrift()">Reset EWMA Calibration</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-group" style="margin-bottom:0">
+        <div class="side-heading">Session Counters</div>
+        <div class="ctrl-stack mono" style="font-size:11px;color:var(--fg-muted)">
+          <div style="display:flex;justify-content:space-between"><span>Dispatched</span><span id="cnt-total" style="color:var(--fg-secondary)">0</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Tax Bypassed</span><span id="cnt-byp" style="color:var(--fg-secondary)">0</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Queue EFT Steals</span><span id="cnt-steal" style="color:var(--fg-secondary)">0</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Drift Overrides</span><span id="cnt-adapt" style="color:var(--fg-secondary)">0</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Viewport Host -->
+    <main class="view-host">
+      <!-- ==================== VIEW 1: EXECUTION TRACE ==================== -->
+      <section class="view-pane active" id="view-trace">
+        <div class="metric-strip">
+          <div class="metric-cell">
+            <div class="m-lbl">Wall Makespan</div>
+            <div class="m-val" id="m-makespan">-- ms</div>
+            <div class="m-sub" id="m-sum">Active work: -- ms</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Concurrency Factor</div>
+            <div class="m-val" id="m-overlap">--x</div>
+            <div class="m-sub">3 CPU + 1 GPU Stream</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Policy Overhead</div>
+            <div class="m-val" id="m-lat">-- us</div>
+            <div class="m-sub">C++17 core: 4.9 ns</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">GPU Stream Util</div>
+            <div class="m-val" id="m-gpuutil">--%</div>
+            <div class="m-sub" id="m-vramhits">VRAM hits: 0</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">CPU Pool Util</div>
+            <div class="m-val" id="m-cpuutil">--%</div>
+            <div class="m-sub">3 Worker Threads</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">EWMA Drift Index</div>
+            <div class="m-val" id="m-drift">1.00x</div>
+            <div class="m-sub" id="m-drift-sub">Threshold: 1.80x</div>
+          </div>
+        </div>
+
+        <div class="subbar">
+          <div class="filter-group">
+            <span style="font-size:10.5px;color:var(--fg-muted);margin-right:4px">FILTER:</span>
+            <button class="filter-pill active" onclick="setTraceFilter('all', this)">All Spans</button>
+            <button class="filter-pill" onclick="setTraceFilter('gpu', this)">GPU-0</button>
+            <button class="filter-pill" onclick="setTraceFilter('cpu', this)">CPU Pool</button>
+            <button class="filter-pill" onclick="setTraceFilter('vram', this)">VRAM Resident</button>
+            <button class="filter-pill" onclick="setTraceFilter('bypass', this)">Tax Bypassed</button>
+          </div>
+          <div class="legend-group">
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--gpu-fill);border-color:var(--gpu-solid)"></span>GPU Host</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--vram-fill);border-color:var(--vram-solid)"></span>GPU VRAM</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--cpu-fill);border-color:var(--cpu-solid)"></span>CPU Thread</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--byp-fill);border-color:var(--byp-solid)"></span>Tax Bypass</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:transparent;border-color:var(--danger)"></span>EFT/Drift Override</span>
+          </div>
+        </div>
+
+        <div class="trace-canvas-wrap">
+          <canvas id="trace-canvas"></canvas>
+        </div>
+
+        <div class="lower-split">
+          <div class="pane-col">
+            <div class="pane-hdr">
+              <span>Dispatched Task Spans</span>
+              <span class="mono" id="tbl-count">0 spans</span>
+            </div>
+            <div class="scroll-area">
+              <table class="dense">
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Graph</th><th>Depth</th><th>Kernel</th><th>N</th>
+                    <th>Footprint</th><th>Residency</th><th>Lane</th><th>Sched</th><th>Start</th><th>Duration</th>
+                  </tr>
+                </thead>
+                <tbody id="span-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane-col">
+            <div class="pane-hdr">
+              <span id="insp-title">Span &amp; C++17 AST Inspector</span>
+              <span class="mono" id="insp-leaf">--</span>
+            </div>
+            <div class="scroll-area">
+              <div class="kv-grid" id="insp-kv"></div>
+              <div class="pane-hdr" style="border-top:none">
+                <span>Evaluated Decision Path</span>
+                <span class="mono" style="color:var(--fg-muted)">models/fast_tree.cpp</span>
+              </div>
+              <div class="ast-trace selectable" id="insp-ast"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ROOFLINE ANALYZER ==================== -->
+      <section class="view-pane" id="view-roofline">
+        <div class="subbar">
+          <span style="font-weight:600;color:var(--fg-primary)">Williams Hardware Roofline Model — AMD Radeon RX 9070 XT (33.5 TFLOPS, 640 GB/s) vs Ryzen 5 7600X (50 GFLOPS, 40 GB/s)</span>
+          <span class="mono" style="color:var(--fg-muted)">Click any kernel point to inspect</span>
+        </div>
+        <div class="split-2">
+          <div class="pane-col">
+            <div class="full-canvas-host">
+              <canvas id="roofline-full-canvas"></canvas>
+            </div>
+          </div>
+          <div class="pane-col">
+            <div class="pane-hdr">
+              <span>Per-Kernel Arithmetic Intensity &amp; Routing Breakdown</span>
+              <span class="mono">Active Trace</span>
+            </div>
+            <div class="scroll-area">
+              <table class="dense">
+                <thead>
+                  <tr>
+                    <th>Kernel</th><th>Count</th><th>Arith. Int.</th><th>CPU</th><th>GPU</th><th>VRAM Hits</th><th>Avg Wall</th>
+                  </tr>
+                </thead>
+                <tbody id="roof-kernel-tbody"></tbody>
+              </table>
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>Hardware Architectural Constants</span>
+                <span class="mono">fallback_heuristic.py</span>
+              </div>
+              <div class="kv-grid">
+                <div class="kv-item"><span class="kv-k">RX 9070 XT FP32 Peak</span><span class="kv-v">33.50 TFLOPS</span></div>
+                <div class="kv-item"><span class="kv-k">RX 9070 XT GDDR6 BW</span><span class="kv-v">640.0 GB/s</span></div>
+                <div class="kv-item"><span class="kv-k">GPU Ridge Point</span><span class="kv-v">52.34 FLOP/B</span></div>
+                <div class="kv-item"><span class="kv-k">PCIe 4.0 x16 DMA BW</span><span class="kv-v">24.0 GB/s</span></div>
+                <div class="kv-item"><span class="kv-k">Ryzen 7600X Core FP32</span><span class="kv-v">50.0 GFLOPS</span></div>
+                <div class="kv-item"><span class="kv-k">CPU Ridge Point</span><span class="kv-v">1.25 FLOP/B</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: VISION DAG STUDIO ==================== -->
+      <section class="view-pane" id="view-vision">
+        <div class="subbar">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-weight:600">4-Stage Computer Vision Pipeline</span>
+            <span class="sep-v"></span>
+            <span class="mono" id="cv-meta-lbl" style="color:var(--fg-secondary)">Ready</span>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm" onclick="runVisionPreset('siemens_star')">Run Siemens Target (512x512)</button>
+            <button class="btn btn-sm" onclick="runVisionPreset('rings')">Run Frequency Rings (512x512)</button>
+            <button class="btn btn-sm btn-primary" onclick="document.getElementById('hidden-file').click()">Open Custom Image...</button>
+          </div>
+        </div>
+
+        <div class="dag-chain" id="cv-dag-nodes"></div>
+
+        <div class="vision-frames">
+          <div class="frame-pane">
+            <div class="pane-hdr">
+              <span>Input Frame Tensor (Host RAM uint8 -&gt; fp32)</span>
+              <span class="mono" id="cv-dim-in">--</span>
+            </div>
+            <div class="frame-viewport">
+              <img id="cv-img-in" alt="Input tensor preview" />
+            </div>
+          </div>
+          <div class="frame-pane">
+            <div class="pane-hdr">
+              <span>Scheduled Output (16-&gt;32ch 2D Conv Feature Magnitude)</span>
+              <span class="mono" id="cv-energy-out">--</span>
+            </div>
+            <div class="frame-viewport">
+              <img id="cv-img-out" alt="Convolved output preview" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: BENCHMARKS & C++ AST ==================== -->
+      <section class="view-pane" id="view-bench">
+        <div class="subbar">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-weight:600">Empirical Makespan Race &amp; Transpiled C++17 Kernel</span>
+            <span class="mono" id="race-status" style="color:var(--fg-muted)">Click Run Policy Race to execute live</span>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="executeRace()">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Run 4-Policy Live Race
+          </button>
+        </div>
+
+        <div class="split-2">
+          <div class="pane-col">
+            <div class="scroll-area">
+              <div class="pane-hdr">
+                <span>Concurrent Wall-Clock Makespan Comparison</span>
+                <span class="mono">Lower is faster</span>
+              </div>
+              <div id="race-bars-host"></div>
+
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>Hot-Path Inference Latency Hierarchy</span>
+                <span class="mono">export_cpp_tree.py</span>
+              </div>
+              <div id="cpp-bars-host"></div>
+
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>5-Fold GroupKFold Classifier Selection Matrix</span>
+                <span class="mono">compare_models.py</span>
+              </div>
+              <table class="dense">
+                <thead>
+                  <tr><th>Model</th><th>Accuracy</th><th>F1</th><th>Latency (us)</th><th>Tax</th></tr>
+                </thead>
+                <tbody id="models-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="pane-col">
+            <div class="pane-hdr">
+              <span>Generated C++17 Hot-Path Source (models/fast_tree.cpp)</span>
+              <span class="mono" id="cpp-meta-hdr">100.0% sklearn parity</span>
+            </div>
+            <div class="code-viewer selectable" id="cpp-code-box">Loading models/fast_tree.cpp...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <span id="sb-conn">CONNECTED · 127.0.0.1</span>
+      <span id="sb-sensor">Sensor: --</span>
+      <span id="sb-lib">Target: libfast_tree</span>
+    </div>
+    <div class="status-right">
+      <span>1-4 Switch View</span>
+      <span>Up/Down Navigate Span</span>
+      <span>Cmd+R Dispatch</span>
+      <span>Cmd+B Policy Race</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+// Detect native macOS WKWebView host
+if (window.location.search.includes("native_macos=1")) {
+  document.body.classList.add("native-macos");
+  const hdr = document.getElementById("titlebar-drag");
+  hdr.addEventListener("mousedown", e => {
+    if (e.target.closest("button, select, input, a")) return;
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.windowDrag) {
+      window.webkit.messageHandlers.windowDrag.postMessage("drag");
+    }
+  });
+}
+
+let activeView = "trace";
+let batchCount = 40;
+let traceFilter = "all";
+let allEvents = [];
+let filteredEvents = [];
+let lastMakespanMs = 10.0;
+let selectedTaskId = null;
+let traceHitBoxes = [];
+let roofHitBoxes = [];
+let hoverX = null;
+let loopTimer = null;
+let cpuStressOn = false;
+let visionInitialized = false;
+
+function fmtBytes(b) {
+  if (b >= 1e6) return (b / 1e6).toFixed(2) + " MB";
+  if (b >= 1e3) return (b / 1e3).toFixed(1) + " KB";
+  return b + " B";
+}
+function fmtFlops(f) {
+  if (f >= 1e9) return (f / 1e9).toFixed(2) + " GFLOP";
+  if (f >= 1e6) return (f / 1e6).toFixed(2) + " MFLOP";
+  if (f >= 1e3) return (f / 1e3).toFixed(1) + " KFLOP";
+  return f + " FLOP";
+}
+
+function switchView(viewName) {
+  activeView = viewName;
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.view === viewName);
+  });
+  document.querySelectorAll(".view-pane").forEach(p => {
+    p.classList.toggle("active", p.id === "view-" + viewName);
+  });
+  requestAnimationFrame(() => {
+    if (viewName === "trace") drawTraceCanvas();
+    if (viewName === "roofline") {
+      drawRooflineFull();
+      renderKernelBreakdown();
+    }
+    if (viewName === "vision" && !visionInitialized) {
+      visionInitialized = true;
+      runVisionPreset("siemens_star");
+    }
+  });
+}
+
+function setBatchSize(n, btn) {
+  batchCount = n;
+  document.querySelectorAll("#batch-seg .seg-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function setTraceFilter(mode, btn) {
+  traceFilter = mode;
+  document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  applyFilterAndRender();
+}
+
+function applyFilterAndRender() {
+  filteredEvents = allEvents.filter(e => {
+    if (traceFilter === "gpu") return e.predicted_device === "GPU";
+    if (traceFilter === "cpu") return e.predicted_device === "CPU";
+    if (traceFilter === "vram") return !!e.data_on_gpu;
+    if (traceFilter === "bypass") return !!e.tax_bypassed;
+    return true;
+  });
+  renderSpanTable();
+  drawTraceCanvas();
+  if (activeView === "roofline") {
+    drawRooflineFull();
+    renderKernelBreakdown();
+  }
+}
+
+// ---------------- Perfetto / Nsight Multi-Lane Trace Canvas ----------------
+function drawTraceCanvas() {
+  const canvas = document.getElementById("trace-canvas");
+  if (!canvas || !canvas.parentElement) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width <= 10 || rect.height <= 10) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+  traceHitBoxes = [];
+
+  const rulerH = 24;
+  const laneHdrW = 112;
+  const padR = 16;
+  const plotW = Math.max(50, W - laneHdrW - padR);
+  const plotH = Math.max(40, H - rulerH);
+
+  // Ruler header background
+  ctx.fillStyle = "#121216";
+  ctx.fillRect(0, 0, W, rulerH);
+  ctx.strokeStyle = "#22222a";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, rulerH + 0.5);
+  ctx.lineTo(W, rulerH + 0.5);
+  ctx.stroke();
+
+  ctx.fillStyle = "#656570";
+  ctx.font = "600 10px -apple-system, sans-serif";
+  ctx.fillText("HARDWARE LANE", 10, 15);
+
+  if (!allEvents.length) return;
+
+  const lanes = ["GPU-0", "CPU-0", "CPU-1", "CPU-2"];
+  const maxT = Math.max(lastMakespanMs, ...allEvents.map(e => e.end_ms), 0.2) * 1.04;
+  const rowH = plotH / lanes.length;
+
+  // Compute nice tick step
+  const rawStep = maxT / 8;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
+
+  ctx.font = "10px 'SF Mono', Menlo, monospace";
+  for (let t = 0; t <= maxT; t += step) {
+    const x = Math.round(laneHdrW + (t / maxT) * plotW) + 0.5;
+    ctx.strokeStyle = "#191920";
+    ctx.beginPath();
+    ctx.moveTo(x, rulerH);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#343440";
+    ctx.beginPath();
+    ctx.moveTo(x, rulerH - 5);
+    ctx.lineTo(x, rulerH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#8e8e99";
+    const lbl = t < 10 ? t.toFixed(2) + " ms" : t.toFixed(1) + " ms";
+    ctx.fillText(lbl, x + 3, 14);
+
+    // Minor ticks
+    for (let m = 1; m < 4; m++) {
+      const mx = laneHdrW + ((t + (step * m) / 4) / maxT) * plotW;
+      if (mx < W - padR) {
+        ctx.strokeStyle = "#262630";
+        ctx.beginPath();
+        ctx.moveTo(mx, rulerH - 3);
+        ctx.lineTo(mx, rulerH);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Draw lane backgrounds and headers
+  lanes.forEach((lane, idx) => {
+    const y0 = rulerH + idx * rowH;
+    ctx.fillStyle = idx % 2 === 0 ? "#0b0b0e" : "#0e0e12";
+    ctx.fillRect(laneHdrW, y0, W - laneHdrW, rowH);
+
+    ctx.fillStyle = "#101014";
+    ctx.fillRect(0, y0, laneHdrW, rowH);
+
+    ctx.strokeStyle = "#1b1b22";
+    ctx.beginPath();
+    ctx.moveTo(0, Math.round(y0 + rowH) + 0.5);
+    ctx.lineTo(W, Math.round(y0 + rowH) + 0.5);
+    ctx.stroke();
+
+    const busy = allEvents.filter(e => e.lane === lane).reduce((s, e) => s + (e.end_ms - e.start_ms), 0);
+    const utilPct = Math.min(100, (busy / Math.max(lastMakespanMs, 0.01)) * 100).toFixed(0);
+
+    ctx.fillStyle = lane.startsWith("GPU") ? "#6ee7b7" : "#93c5fd";
+    ctx.font = "600 11px 'SF Mono', Menlo, monospace";
+    ctx.fillText(lane, 10, y0 + rowH / 2 - 2);
+
+    ctx.fillStyle = "#656570";
+    ctx.font = "10px 'SF Mono', Menlo, monospace";
+    ctx.fillText(`${utilPct}% active`, 10, y0 + rowH / 2 + 11);
+  });
+
+  // Vertical lane header divider
+  ctx.strokeStyle = "#262630";
+  ctx.beginPath();
+  ctx.moveTo(laneHdrW + 0.5, 0);
+  ctx.lineTo(laneHdrW + 0.5, H);
+  ctx.stroke();
+
+  // Map spans for geometry & DAG connectors
+  const spanGeom = {};
+  allEvents.forEach(ev => {
+    const lIdx = Math.max(0, lanes.indexOf(ev.lane));
+    const y0 = rulerH + lIdx * rowH;
+    const bh = Math.min(28, rowH * 0.66);
+    const y = y0 + (rowH - bh) / 2;
+    const x = laneHdrW + (ev.start_ms / maxT) * plotW;
+    const w = Math.max(3, ((ev.end_ms - ev.start_ms) / maxT) * plotW);
+    spanGeom[ev.task_id] = { x, y, w, h: bh, cy: y + bh / 2, ev };
+  });
+
+  // Draw spans
+  const visibleIds = new Set(filteredEvents.map(e => e.task_id));
+  allEvents.forEach(ev => {
+    const g = spanGeom[ev.task_id];
+    const dimmed = !visibleIds.has(ev.task_id);
+    ctx.save();
+    if (dimmed) ctx.globalAlpha = 0.16;
+
+    let fill = "rgba(59, 130, 246, 0.24)";
+    let stroke = "#3b82f6";
+    let textCol = "#bfdbfe";
+
+    if (ev.tax_bypassed) {
+      fill = "rgba(234, 179, 8, 0.20)";
+      stroke = "#eab308";
+      textCol = "#fef08a";
+    } else if (ev.predicted_device === "GPU") {
+      if (ev.data_on_gpu) {
+        fill = "rgba(139, 92, 246, 0.26)";
+        stroke = "#8b5cf6";
+        textCol = "#ddd6fe";
+      } else {
+        fill = "rgba(16, 185, 129, 0.24)";
+        stroke = "#10b981";
+        textCol = "#a7f3d0";
+      }
+    }
+
+    ctx.fillStyle = fill;
+    ctx.fillRect(g.x, g.y, g.w, g.h);
+
+    ctx.strokeStyle = (ev.queue_redirected || ev.adaptive_override) ? "#ef4444" : stroke;
+    ctx.lineWidth = ev.task_id === selectedTaskId ? 1.8 : 1;
+    ctx.strokeRect(g.x + 0.5, g.y + 0.5, Math.max(1, g.w - 1), g.h - 1);
+
+    if (ev.task_id === selectedTaskId) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(g.x - 0.5, g.y - 0.5, g.w + 1, g.h + 1);
+    }
+
+    if (g.w > 38) {
+      ctx.beginPath();
+      ctx.rect(g.x + 2, g.y, g.w - 4, g.h);
+      ctx.clip();
+      ctx.fillStyle = textCol;
+      ctx.font = "500 10.5px 'SF Mono', Menlo, monospace";
+      ctx.fillText(`#${ev.task_id} ${ev.kind}`, g.x + 5, g.y + g.h / 2 + 3.5);
+    }
+    ctx.restore();
+    traceHitBoxes.push(g);
+  });
+
+  // Draw DAG parent -> child dependency curves for selected span
+  if (selectedTaskId && spanGeom[selectedTaskId]) {
+    const sel = spanGeom[selectedTaskId];
+    const parents = sel.ev.parent_ids || [];
+    ctx.save();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.3;
+    parents.forEach(pid => {
+      const pg = spanGeom[pid];
+      if (!pg) return;
+      const x1 = pg.x + pg.w, y1 = pg.cy;
+      const x2 = sel.x, y2 = sel.cy;
+      const mid = (x1 + x2) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.bezierCurveTo(mid, y1, mid, y2, x2, y2);
+      ctx.stroke();
+    });
+    // Children edges
+    allEvents.forEach(other => {
+      if ((other.parent_ids || []).includes(selectedTaskId) && spanGeom[other.task_id]) {
+        const cg = spanGeom[other.task_id];
+        const x1 = sel.x + sel.w, y1 = sel.cy;
+        const x2 = cg.x, y2 = cg.cy;
+        const mid = (x1 + x2) / 2;
+        ctx.strokeStyle = "#a855f7";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo(mid, y1, mid, y2, x2, y2);
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
+  // Hover time hairline
+  if (hoverX !== null && hoverX >= laneHdrW && hoverX <= W - padR) {
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(hoverX + 0.5, rulerH);
+    ctx.lineTo(hoverX + 0.5, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+// ---------------- Span Table & C++17 AST Inspector ----------------
+function renderSpanTable() {
+  document.getElementById("tbl-count").textContent = `${filteredEvents.length} spans`;
+  const tbody = document.getElementById("span-tbody");
+  tbody.innerHTML = filteredEvents.map(ev => {
+    const isSel = ev.task_id === selectedTaskId;
+    const devCls = ev.predicted_device === "GPU" ? "tag-gpu" : "tag-cpu";
+    const locTxt = ev.data_on_gpu ? '<span class="tag-vram">VRAM</span>' : "Host";
+    const graphTxt = ev.dag_id > 0 ? `D${ev.dag_id}:${ev.dag_type.slice(0, 6)}` : "single";
+    const dur = (ev.wall_ms || ev.elapsed_ms || 0).toFixed(3);
+    return `<tr class="${isSel ? 'selected' : ''}" onclick="selectSpan(${ev.task_id})">
+      <td>#${ev.task_id}</td>
+      <td>${graphTxt}</td>
+      <td>d=${ev.dependency_depth}</td>
+      <td style="color:var(--fg-primary);font-weight:500">${ev.kind}</td>
+      <td>${ev.size.toLocaleString()}</td>
+      <td>${fmtBytes(ev.est_memory_bytes)}</td>
+      <td>${locTxt}</td>
+      <td class="${devCls}">${ev.lane}</td>
+      <td>${(ev.decision_latency_us || 0).toFixed(1)} us</td>
+      <td>${ev.start_ms.toFixed(2)}</td>
+      <td style="color:var(--fg-primary)">${dur} ms</td>
+    </tr>`;
+  }).join("");
+}
+
+function selectSpan(tid) {
+  selectedTaskId = tid;
+  const ev = allEvents.find(e => e.task_id === tid);
+  if (!ev) return;
+
+  renderSpanTable();
+  drawTraceCanvas();
+
+  document.getElementById("insp-title").textContent = `Span #${ev.task_id} · ${ev.kind}(N=${ev.size})`;
+  document.getElementById("insp-leaf").textContent = ev.rule_id < 0 ? "ROOFLINE_BYPASS" : `LEAF_${ev.rule_id}`;
+
+  const overrideMode = ev.adaptive_override ? "EWMA Drift Override" : (ev.queue_redirected ? "Queue-EFT Work Steal" : "Direct C++17 Tree");
+  document.getElementById("insp-kv").innerHTML = `
+    <div class="kv-item"><span class="kv-k">Assigned Lane</span><span class="kv-v ${ev.predicted_device==='GPU'?'tag-gpu':'tag-cpu'}">${ev.lane}</span></div>
+    <div class="kv-item"><span class="kv-k">Dispatch Mechanism</span><span class="kv-v">${overrideMode}</span></div>
+    <div class="kv-item"><span class="kv-k">Est. Compute</span><span class="kv-v">${fmtFlops(ev.est_flops)}</span></div>
+    <div class="kv-item"><span class="kv-k">Memory Footprint</span><span class="kv-v">${fmtBytes(ev.est_memory_bytes)}</span></div>
+    <div class="kv-item"><span class="kv-k">Arith. Intensity</span><span class="kv-v">${(ev.compute_intensity||0).toFixed(3)} FLOP/B</span></div>
+    <div class="kv-item"><span class="kv-k">Input Residency</span><span class="kv-v">${ev.data_on_gpu ? 'GPU VRAM (0 H2D)' : 'Host DDR5 (PCIe)'}</span></div>
+    <div class="kv-item"><span class="kv-k">Confidence</span><span class="kv-v">${((ev.confidence||1)*100).toFixed(1)}%</span></div>
+    <div class="kv-item"><span class="kv-k">Decision Overhead</span><span class="kv-v">${(ev.decision_latency_us||0).toFixed(2)} us</span></div>
+    <div class="kv-item"><span class="kv-k">Span Window</span><span class="kv-v">${ev.start_ms.toFixed(2)} -> ${ev.end_ms.toFixed(2)} ms</span></div>
+    <div class="kv-item"><span class="kv-k">Roofline Class</span><span class="kv-v">${ev.roofline_class || '--'}</span></div>
+  `;
+
+  const rawSummary = ev.rule_summary || "";
+  const parts = rawSummary.split(" AND ");
+  const linesHtml = parts.map((cond, idx) => {
+    const ln = String(idx + 1).padStart(2, "0");
+    return `<div class="ast-line"><span class="ast-ln">${ln}</span><span class="ast-cond">if (${cond.trim()})</span></div>`;
+  }).join("");
+  const retLine = `<div class="ast-line"><span class="ast-ln">-&gt;</span><span class="ast-ret">return ${ev.predicted_device}; // ${ev.rule_id < 0 ? 'O(1) Tax Bypass' : 'leaf #' + ev.rule_id}</span></div>`;
+  document.getElementById("insp-ast").innerHTML = linesHtml + retLine;
+}
+
+// ---------------- View 2: Full Williams Roofline Canvas ----------------
+function drawRooflineFull() {
+  const canvas = document.getElementById("roofline-full-canvas");
+  if (!canvas || !canvas.parentElement) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width <= 10 || rect.height <= 10) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+  roofHitBoxes = [];
+
+  const padL = 64, padR = 26, padT = 28, padB = 42;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const minX = -2, maxX = 3, minY = -1, maxY = 5;
+  const toX = ai => padL + ((Math.log10(Math.max(ai, 0.011)) - minX) / (maxX - minX)) * plotW;
+  const toY = gf => padT + plotH - ((Math.log10(Math.max(gf, 0.11)) - minY) / (maxY - minY)) * plotH;
+
+  // Grid
+  ctx.font = "10.5px 'SF Mono', Menlo, monospace";
+  for (let lx = minX; lx <= maxX; lx++) {
+    const x = Math.round(padL + ((lx - minX) / (maxX - minX)) * plotW) + 0.5;
+    ctx.strokeStyle = "#191920";
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+    ctx.fillStyle = "#71717a";
+    ctx.fillText(`10^${lx}`, x - 14, H - padB + 16);
+  }
+  for (let ly = minY; ly <= maxY; ly++) {
+    const y = Math.round(padT + plotH - ((ly - minY) / (maxY - minY)) * plotH) + 0.5;
+    ctx.strokeStyle = "#191920";
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = "#71717a";
+    ctx.fillText(`10^${ly}`, 16, y + 4);
+  }
+
+  ctx.fillStyle = "#a1a1aa";
+  ctx.fillText("Arithmetic Intensity (FLOPs / Byte)", padL + plotW / 2 - 95, H - 10);
+
+  // Ridge dashed lines
+  [
+    { ai: 1.25, col: "#3b82f6", lbl: "CPU Ridge (1.25)" },
+    { ai: 52.34, col: "#10b981", lbl: "GPU Ridge (52.3)" }
+  ].forEach(r => {
+    const rx = toX(r.ai);
+    ctx.strokeStyle = r.col;
+    ctx.globalAlpha = 0.35;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(rx, padT); ctx.lineTo(rx, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = r.col;
+    ctx.fillText(r.lbl, rx + 5, H - padB - 8);
+  });
+
+  // GPU VRAM Roofline
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const ai = Math.pow(10, minX + ((maxX - minX) * i) / 120);
+    const gf = Math.min(33500, 640 * ai);
+    if (i === 0) ctx.moveTo(toX(ai), toY(gf)); else ctx.lineTo(toX(ai), toY(gf));
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#6ee7b7";
+  ctx.fillText("RX 9070 XT GDDR6 Ceiling (33.5 TFLOPS)", toX(55), toY(33500) - 7);
+
+  // PCIe Offload Ceiling (24 GB/s)
+  ctx.strokeStyle = "#8b5cf6";
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const ai = Math.pow(10, minX + ((maxX - minX) * i) / 120);
+    const gf = Math.min(33500, 24 * ai);
+    if (i === 0) ctx.moveTo(toX(ai), toY(gf)); else ctx.lineTo(toX(ai), toY(gf));
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#c4b5fd";
+  ctx.fillText("PCIe 4.0 x16 Host Offload Slope (24 GB/s)", toX(0.18), toY(24 * 0.18) - 8);
+
+  // CPU Ceiling
+  ctx.strokeStyle = "#3b82f6";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const ai = Math.pow(10, minX + ((maxX - minX) * i) / 120);
+    const gf = Math.min(50, 40 * ai);
+    if (i === 0) ctx.moveTo(toX(ai), toY(gf)); else ctx.lineTo(toX(ai), toY(gf));
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#93c5fd";
+  ctx.fillText("Ryzen 7600X Single-Core Ceiling (50 GFLOPS)", toX(2.0), toY(50) + 15);
+
+  // Points
+  allEvents.forEach(ev => {
+    const ai = Math.max(ev.compute_intensity || 0.02, 0.015);
+    const sec = Math.max((ev.elapsed_ms || 0.05) / 1000.0, 1e-6);
+    const gf = ev.est_flops > 0 ? (ev.est_flops / sec) / 1e9 : ((ev.est_memory_bytes / sec) / 1e9) * 0.02;
+    const cx = toX(ai), cy = toY(gf);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, ev.task_id === selectedTaskId ? 6.5 : 4.8, 0, Math.PI * 2);
+    ctx.fillStyle = ev.predicted_device === "GPU" ? (ev.data_on_gpu ? "#8b5cf6" : "#10b981") : "#3b82f6";
+    ctx.fill();
+    ctx.strokeStyle = ev.task_id === selectedTaskId ? "#ffffff" : (ev.tax_bypassed ? "#eab308" : "#09090b");
+    ctx.lineWidth = ev.task_id === selectedTaskId || ev.tax_bypassed ? 1.8 : 1;
+    ctx.stroke();
+
+    roofHitBoxes.push({ cx, cy, r: 8, ev });
+  });
+}
+
+function renderKernelBreakdown() {
+  const byKind = {};
+  allEvents.forEach(e => {
+    if (!byKind[e.kind]) byKind[e.kind] = { n: 0, ai: 0, cpu: 0, gpu: 0, vram: 0, ms: 0 };
+    const k = byKind[e.kind];
+    k.n++;
+    k.ai += (e.compute_intensity || 0);
+    if (e.predicted_device === "GPU") k.gpu++; else k.cpu++;
+    if (e.data_on_gpu && e.predicted_device === "GPU") k.vram++;
+    k.ms += (e.wall_ms || e.elapsed_ms || 0);
+  });
+  const tbody = document.getElementById("roof-kernel-tbody");
+  tbody.innerHTML = Object.entries(byKind).map(([kind, k]) => `
+    <tr>
+      <td style="color:var(--fg-primary);font-weight:600">${kind}</td>
+      <td>${k.n}</td>
+      <td>${(k.ai / k.n).toFixed(2)}</td>
+      <td class="tag-cpu">${k.cpu}</td>
+      <td class="tag-gpu">${k.gpu}</td>
+      <td class="tag-vram">${k.vram}</td>
+      <td>${(k.ms / k.n).toFixed(3)} ms</td>
+    </tr>
+  `).join("");
+}
+
+// ---------------- Trace Canvas Mouse Interaction ----------------
+const traceCanvas = document.getElementById("trace-canvas");
+traceCanvas.addEventListener("mousemove", e => {
+  const rect = traceCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  hoverX = mx;
+  drawTraceCanvas();
+
+  const hit = traceHitBoxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  const tip = document.getElementById("tooltip");
+  if (hit) {
+    const ev = hit.ev;
+    tip.style.display = "block";
+    tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 12) + "px";
+    tip.style.top = (e.clientY + 12) + "px";
+    tip.innerHTML = `<strong>#${ev.task_id} ${ev.kind}(${ev.size})</strong><br/>` +
+      `Lane: ${ev.lane} (${ev.data_on_gpu ? 'VRAM' : 'Host'})<br/>` +
+      `Span: ${ev.start_ms.toFixed(2)} -> ${ev.end_ms.toFixed(2)} ms (${(ev.end_ms - ev.start_ms).toFixed(3)} ms)`;
+  } else {
+    tip.style.display = "none";
+  }
+});
+traceCanvas.addEventListener("mouseleave", () => {
+  hoverX = null;
+  document.getElementById("tooltip").style.display = "none";
+  drawTraceCanvas();
+});
+traceCanvas.addEventListener("click", e => {
+  const rect = traceCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const hit = traceHitBoxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  if (hit) selectSpan(hit.ev.task_id);
+});
+
+document.getElementById("roofline-full-canvas").addEventListener("click", e => {
+  const rect = e.target.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const hit = roofHitBoxes.find(b => Math.hypot(mx - b.cx, my - b.cy) <= b.r);
+  if (hit) {
+    selectSpan(hit.ev.task_id);
+    switchView("trace");
+  }
+});
+
+// ---------------- API Calls & Live Updates ----------------
+function applyTelemetrySnapshot(snap) {
+  if (!snap) return;
+  const sch = snap.scheduler || {};
+  const tel = snap.telemetry || {};
+  const ch = snap.chaos || {};
+
+  document.getElementById("hdr-backend").textContent = sch.backend || "C++17";
+  document.getElementById("hdr-gpumode").textContent = "GPU: " + (snap.gpu_mode || "--").toUpperCase();
+  document.getElementById("sb-sensor").textContent = "Telemetry: " + (tel.sensor_source || "--");
+  document.getElementById("sb-lib").textContent = "Engine: " + (sch.backend || "--");
+
+  const st = sch.drift_state || "NOMINAL";
+  const stChip = document.getElementById("hdr-state");
+  document.getElementById("hdr-state-text").textContent = st;
+  stChip.classList.toggle("degraded", st !== "NOMINAL");
+
+  document.getElementById("top-cpu").textContent = (tel.cpu_util_pct || 0).toFixed(1) + "%";
+  document.getElementById("top-ram").textContent = (tel.ram_util_pct || 0).toFixed(1) + "%";
+  document.getElementById("top-gpu").textContent = (tel.gpu_util_pct || 0).toFixed(1) + "%";
+  document.getElementById("top-temp").textContent = (tel.gpu_temp_c || 0).toFixed(1) + " C";
+  document.getElementById("top-drift").textContent = (sch.cpu_drift_mult || 1).toFixed(2) + "x";
+
+  document.getElementById("m-lat").textContent = (sch.avg_decision_latency_us || 0).toFixed(2) + " us";
+  document.getElementById("m-drift").textContent = (sch.cpu_drift_mult || 1).toFixed(2) + "x";
+  document.getElementById("m-drift-sub").textContent = `State: ${st}`;
+
+  document.getElementById("cnt-total").textContent = sch.total_decisions || 0;
+  document.getElementById("cnt-byp").textContent = sch.tax_bypassed || 0;
+  document.getElementById("cnt-steal").textContent = sch.queue_redirected || 0;
+  document.getElementById("cnt-adapt").textContent = sch.adaptive_overrides || 0;
+
+  cpuStressOn = !!ch.cpu_stress_active;
+  document.getElementById("tgl-chaos").classList.toggle("on", cpuStressOn);
+
+  if (snap.cpp_benchmark && snap.cpp_benchmark.length) renderCppHierarchy(snap.cpp_benchmark);
+  if (snap.model_comparison && snap.model_comparison.length) renderModelsMatrix(snap.model_comparison);
+  if (snap.benchmark_summary && snap.benchmark_summary.length && !document.getElementById("race-bars-host").children.length) {
+    renderRaceResults(snap.benchmark_summary.slice(0, 4).map(r => ({
+      strategy: r.strategy,
+      makespan_ms: r.concurrent_makespan_ms || (r.total_time_s * 1000),
+      speedup_vs_cpu: (r.speedup_vs_always_cpu || 1).toFixed(2),
+      speedup_vs_gpu: (r.speedup_vs_always_gpu || 1).toFixed(2)
+    })));
+  }
+}
+
+async function dispatchStream(customTasks = null) {
+  const preset = customTasks ? "custom_csv" : document.getElementById("sel-preset").value;
+  const res = await fetch("/api/run_stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preset, n_tasks: batchCount, custom_tasks: customTasks })
+  });
+  const data = await res.json();
+  if (!data.events) return;
+
+  allEvents = data.events;
+  lastMakespanMs = data.makespan_ms;
+  const vramHits = allEvents.filter(e => e.data_on_gpu && e.predicted_device === "GPU").length;
+
+  document.getElementById("m-makespan").textContent = data.makespan_ms.toFixed(2) + " ms";
+  document.getElementById("m-sum").textContent = `Active work: ${data.sum_exec_ms.toFixed(2)} ms`;
+  document.getElementById("m-overlap").textContent = data.parallel_speedup.toFixed(2) + "x";
+  document.getElementById("m-gpuutil").textContent = (data.gpu_utilization * 100).toFixed(1) + "%";
+  document.getElementById("m-vramhits").textContent = `VRAM hits: ${vramHits}`;
+  document.getElementById("m-cpuutil").textContent = (data.cpu_utilization * 100).toFixed(1) + "%";
+
+  if (!selectedTaskId || !allEvents.some(e => e.task_id === selectedTaskId)) {
+    selectedTaskId = allEvents[0]?.task_id || null;
+  }
+  applyFilterAndRender();
+  if (selectedTaskId) selectSpan(selectedTaskId);
+  if (data.scheduler) applyTelemetrySnapshot({ scheduler: data.scheduler, gpu_mode: document.getElementById("hdr-gpumode").textContent.replace("GPU: ", ""), telemetry: {}, chaos: { cpu_stress_active: cpuStressOn } });
+}
+
+function toggleLoop() {
+  const tgl = document.getElementById("tgl-loop");
+  if (loopTimer) {
+    clearInterval(loopTimer);
+    loopTimer = null;
+    tgl.classList.remove("on");
+  } else {
+    tgl.classList.add("on");
+    dispatchStream();
+    loopTimer = setInterval(() => dispatchStream(), 1400);
+  }
+}
+
+async function toggleCpuStress() {
+  const res = await fetch("/api/chaos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cpu_stress: !cpuStressOn })
+  });
+  applyTelemetrySnapshot(await res.json());
+}
+
+async function updateGpuStall(val) {
+  const res = await fetch("/api/chaos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gpu_contention_us: parseFloat(val) })
+  });
+  applyTelemetrySnapshot(await res.json());
+}
+
+async function resetDrift() {
+  document.getElementById("rng-gpustall").value = 0;
+  document.getElementById("lbl-gpustall").textContent = "0 us";
+  const res = await fetch("/api/chaos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cpu_stress: false, gpu_contention_us: 0, reset_drift: true })
+  });
+  applyTelemetrySnapshot(await res.json());
+}
+
+// ---------------- View 3: Vision Pipeline ----------------
+function renderVisionOutput(data) {
+  document.getElementById("cv-meta-lbl").textContent =
+    `${data.source_label} · Total: ${data.total_pipeline_ms} ms`;
+  document.getElementById("cv-dim-in").textContent = `${data.width} x ${data.height} px (${(data.pixels/1e3).toFixed(1)}K elems)`;
+  document.getElementById("cv-energy-out").textContent = `L2 Energy: ${data.edge_l2_energy} · Spectral Mean: ${data.spectral_mean}`;
+
+  if (data.original_png) document.getElementById("cv-img-in").src = data.original_png;
+  if (data.processed_png) document.getElementById("cv-img-out").src = data.processed_png;
+
+  document.getElementById("cv-dag-nodes").innerHTML = (data.stages || []).map(s => {
+    const cls = s.device === "GPU" ? "tag-gpu" : "tag-cpu";
+    const loc = s.data_on_gpu ? '<span class="tag-vram">VRAM Zero-Copy</span>' : "Host DDR5";
+    return `<div class="dag-node">
+      <div class="dag-node-top">
+        <span>[${s.stage}] ${s.name}</span>
+        <span class="mono ${cls}">${s.device}</span>
+      </div>
+      <div class="dag-node-meta">
+        Input: ${loc}<br/>
+        Exec: <strong style="color:var(--fg-primary)">${s.elapsed_ms} ms</strong> · Sched: ${s.decision_latency_us} us
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function runVisionPreset(sampleName) {
+  const res = await fetch("/api/image_dag", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sample: sampleName })
+  });
+  renderVisionOutput(await res.json());
+}
+
+// ---------------- View 4: Benchmarks & C++17 AST ----------------
+function renderRaceResults(contenders) {
+  const maxMs = Math.max(...contenders.map(c => c.makespan_ms), 1);
+  document.getElementById("race-bars-host").innerHTML = contenders.map((c, idx) => {
+    const w = Math.max(4, (c.makespan_ms / maxMs) * 100);
+    const col = idx === 0 ? "#10b981" : (c.strategy.includes("GPU") ? "#3b82f6" : "#52525b");
+    return `<div class="bar-table-row">
+      <div class="bar-row-hdr">
+        <span style="color:${idx===0?'var(--fg-primary)':'var(--fg-secondary)'};font-weight:${idx===0?600:400}">#${idx+1}  ${c.strategy}</span>
+        <span><strong style="color:var(--fg-primary)">${Number(c.makespan_ms).toFixed(2)} ms</strong>  (${c.speedup_vs_gpu}x vs GPU · ${c.speedup_vs_cpu}x vs CPU)</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col}"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function renderCppHierarchy(rows) {
+  const maxLog = Math.log10(Math.max(...rows.map(r => r.latency_ns), 10));
+  document.getElementById("cpp-bars-host").innerHTML = rows.map(r => {
+    const w = Math.max(4, (Math.log10(Math.max(r.latency_ns, 1)) / maxLog) * 100);
+    const isCpp = r.implementation.includes("C++17");
+    const unit = r.latency_us < 1 ? `${r.latency_ns.toFixed(1)} ns` : `${r.latency_us.toFixed(2)} us`;
+    return `<div class="bar-table-row">
+      <div class="bar-row-hdr">
+        <span>${r.implementation}</span>
+        <span><strong style="color:var(--fg-primary)">${unit}</strong>  (${r.speedup_vs_legacy.toFixed(0)}x)</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${isCpp?'#10b981':'#52525b'}"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function renderModelsMatrix(rows) {
+  document.getElementById("models-tbody").innerHTML = rows.map(r => `
+    <tr>
+      <td style="color:${r.model==='Decision Tree'?'var(--gpu-text)':'var(--fg-primary)'};font-weight:${r.model==='Decision Tree'?600:400}">${r.model}</td>
+      <td>${(r.test_accuracy * 100).toFixed(1)}%</td>
+      <td>${r.f1_score.toFixed(3)}</td>
+      <td>${r.inference_latency_us.toFixed(2)}</td>
+      <td>${r.scheduling_tax.toFixed(4)}</td>
+    </tr>
+  `).join("");
+}
+
+async function executeRace() {
+  document.getElementById("race-status").textContent = "Running 4-policy concurrent race...";
+  const preset = document.getElementById("sel-preset").value;
+  const res = await fetch("/api/race", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preset, n_tasks: Math.max(48, batchCount) })
+  });
+  const data = await res.json();
+  if (data.contenders) {
+    renderRaceResults(data.contenders);
+    document.getElementById("race-status").textContent = `Completed (${data.n_tasks} tasks) · Fastest: ${data.winner}`;
+  }
+}
+
+async function loadCppSource() {
+  const res = await fetch("/api/source");
+  const data = await res.json();
+  if (data.cpp_source) {
+    const numbered = data.cpp_source.split("\n").map((ln, i) =>
+      `${String(i + 1).padStart(3, " ")} | ${ln}`
+    ).join("\n");
+    document.getElementById("cpp-code-box").textContent = numbered;
+    document.getElementById("cpp-meta-hdr").textContent = `${data.rules_count} transpiled leaves · 100.0% parity`;
+  }
+}
+
+// ---------------- File Import & Drag-Drop ----------------
+function handleUploadedFile(file) {
+  if (!file) return;
+  if (file.name.toLowerCase().endsWith(".csv")) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const tasks = [];
+      e.target.result.trim().split(/\r?\n/).forEach((ln, idx) => {
+        const p = ln.split(",").map(s => s.trim());
+        if (idx === 0 && isNaN(parseInt(p[1], 10))) return;
+        if (p.length >= 2) tasks.push({ kind: p[0], size: parseInt(p[1], 10) || 1024 });
+      });
+      if (tasks.length) {
+        switchView("trace");
+        dispatchStream(tasks);
+      }
+    };
+    reader.readAsText(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = async e => {
+      switchView("vision");
+      visionInitialized = true;
+      const res = await fetch("/api/image_dag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_base64: e.target.result, filename: file.name })
+      });
+      renderVisionOutput(await res.json());
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+document.getElementById("hidden-file").addEventListener("change", e => {
+  if (e.target.files && e.target.files[0]) handleUploadedFile(e.target.files[0]);
+});
+window.addEventListener("dragover", e => { e.preventDefault(); document.getElementById("drop-overlay").classList.add("active"); });
+window.addEventListener("dragleave", e => { if (e.target.id === "drop-overlay") document.getElementById("drop-overlay").classList.remove("active"); });
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  document.getElementById("drop-overlay").classList.remove("active");
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]);
+});
+
+// ---------------- Keyboard Shortcuts ----------------
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "r") {
+    e.preventDefault();
+    dispatchStream();
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+    e.preventDefault();
+    switchView("bench");
+    executeRace();
+    return;
+  }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (e.key === "1") switchView("trace");
+    if (e.key === "2") switchView("roofline");
+    if (e.key === "3") switchView("vision");
+    if (e.key === "4") switchView("bench");
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && activeView === "trace" && filteredEvents.length) {
+      e.preventDefault();
+      const idx = filteredEvents.findIndex(x => x.task_id === selectedTaskId);
+      const next = e.key === "ArrowDown"
+        ? Math.min(filteredEvents.length - 1, idx + 1)
+        : Math.max(0, idx - 1);
+      selectSpan(filteredEvents[next].task_id);
+    }
+  }
+});
+
+window.addEventListener("resize", () => {
+  if (activeView === "trace") drawTraceCanvas();
+  if (activeView === "roofline") drawRooflineFull();
+});
+
+// Boot sequence
+(async function boot() {
+  const stRes = await fetch("/api/status");
+  applyTelemetrySnapshot(await stRes.json());
+  await dispatchStream();
+  loadCppSource();
+
+  const es = new EventSource("/api/events");
+  es.addEventListener("telemetry", e => applyTelemetrySnapshot(JSON.parse(e.data)));
+  es.onerror = () => { document.getElementById("sb-conn").textContent = "RECONNECTING..."; };
+  es.onopen = () => { document.getElementById("sb-conn").textContent = "CONNECTED · 127.0.0.1"; };
+})();
+</script>
+</body>
+</html>

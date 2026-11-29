@@ -1,0 +1,5 @@
+implementation,latency_us,latency_ns,speedup_vs_legacy
+Legacy Python (Pandas + Sklearn),95.4194584992365,95419.4584992365,1.0
+Optimized Python (NumPy + Sklearn),19.209145502827596,19209.145502827596,4.967397351703682
+Python ctypes -> C++17 Shared Lib,2.3597499998868443,2359.7499998868443,40.436257444141155
+Native C++17 In-Process Hot Path,0.004913417,4.913417,19420.183245028154

@@ -1,0 +1,435 @@
+{
+  "features": [
+    "task_size",
+    "est_flops",
+    "est_memory_bytes",
+    "pcie_bytes",
+    "compute_intensity",
+    "offload_intensity",
+    "dependency_depth",
+    "data_on_gpu",
+    "is_sink"
+  ],
+  "rules": {
+    "3": {
+      "rule_id": 3,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops <= 5.489e+05",
+        "offload_intensity <= 1.414e+05"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops <= 5.489e+05 AND offload_intensity <= 1.414e+05"
+    },
+    "5": {
+      "rule_id": 5,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops <= 5.489e+05",
+        "offload_intensity > 1.414e+05",
+        "compute_intensity <= 0.3269"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops <= 5.489e+05 AND offload_intensity > 1.414e+05 AND compute_intensity <= 0.3269"
+    },
+    "6": {
+      "rule_id": 6,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops <= 5.489e+05",
+        "offload_intensity > 1.414e+05",
+        "compute_intensity > 0.3269"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops <= 5.489e+05 AND offload_intensity > 1.414e+05 AND compute_intensity > 0.3269"
+    },
+    "12": {
+      "rule_id": 12,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity <= 13.17",
+        "compute_intensity <= 4.687",
+        "data_on_gpu <= 0.5",
+        "pcie_bytes <= 9.831e+04"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity <= 13.17 AND compute_intensity <= 4.687 AND data_on_gpu <= 0.5 AND pcie_bytes <= 9.831e+04"
+    },
+    "13": {
+      "rule_id": 13,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity <= 13.17",
+        "compute_intensity <= 4.687",
+        "data_on_gpu <= 0.5",
+        "pcie_bytes > 9.831e+04"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity <= 13.17 AND compute_intensity <= 4.687 AND data_on_gpu <= 0.5 AND pcie_bytes > 9.831e+04"
+    },
+    "14": {
+      "rule_id": 14,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity <= 13.17",
+        "compute_intensity <= 4.687",
+        "data_on_gpu > 0.5"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity <= 13.17 AND compute_intensity <= 4.687 AND data_on_gpu > 0.5"
+    },
+    "15": {
+      "rule_id": 15,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity <= 13.17",
+        "compute_intensity > 4.687"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity <= 13.17 AND compute_intensity > 4.687"
+    },
+    "18": {
+      "rule_id": 18,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity > 13.17",
+        "task_size <= 72",
+        "pcie_bytes <= 4.198e+04"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity > 13.17 AND task_size <= 72 AND pcie_bytes <= 4.198e+04"
+    },
+    "20": {
+      "rule_id": 20,
+      "device": "GPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity > 13.17",
+        "task_size <= 72",
+        "pcie_bytes > 4.198e+04",
+        "dependency_depth <= 1.5"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity > 13.17 AND task_size <= 72 AND pcie_bytes > 4.198e+04 AND dependency_depth <= 1.5"
+    },
+    "21": {
+      "rule_id": 21,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity > 13.17",
+        "task_size <= 72",
+        "pcie_bytes > 4.198e+04",
+        "dependency_depth > 1.5"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity > 13.17 AND task_size <= 72 AND pcie_bytes > 4.198e+04 AND dependency_depth > 1.5"
+    },
+    "22": {
+      "rule_id": 22,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes <= 7.956e+05",
+        "compute_intensity > 13.17",
+        "task_size > 72"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes <= 7.956e+05 AND compute_intensity > 13.17 AND task_size > 72"
+    },
+    "23": {
+      "rule_id": 23,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes <= 1.485e+06",
+        "est_flops > 5.489e+05",
+        "est_memory_bytes > 7.956e+05"
+      ],
+      "summary": "est_memory_bytes <= 1.485e+06 AND est_flops > 5.489e+05 AND est_memory_bytes > 7.956e+05"
+    },
+    "30": {
+      "rule_id": 30,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size <= 3e+06",
+        "offload_intensity <= 0.04167",
+        "pcie_bytes <= 6e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size <= 3e+06 AND offload_intensity <= 0.04167 AND pcie_bytes <= 6e+06"
+    },
+    "31": {
+      "rule_id": 31,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size <= 3e+06",
+        "offload_intensity <= 0.04167",
+        "pcie_bytes > 6e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size <= 3e+06 AND offload_intensity <= 0.04167 AND pcie_bytes > 6e+06"
+    },
+    "32": {
+      "rule_id": 32,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size <= 3e+06",
+        "offload_intensity > 0.04167"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size <= 3e+06 AND offload_intensity > 0.04167"
+    },
+    "35": {
+      "rule_id": 35,
+      "device": "CPU",
+      "confidence": 0.8333,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size > 3e+06",
+        "offload_intensity <= 0.1042",
+        "dependency_depth <= 1.5"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size > 3e+06 AND offload_intensity <= 0.1042 AND dependency_depth <= 1.5"
+    },
+    "36": {
+      "rule_id": 36,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size > 3e+06",
+        "offload_intensity <= 0.1042",
+        "dependency_depth > 1.5"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size > 3e+06 AND offload_intensity <= 0.1042 AND dependency_depth > 1.5"
+    },
+    "38": {
+      "rule_id": 38,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size > 3e+06",
+        "offload_intensity > 0.1042",
+        "pcie_bytes <= 4e+07"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size > 3e+06 AND offload_intensity > 0.1042 AND pcie_bytes <= 4e+07"
+    },
+    "39": {
+      "rule_id": 39,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes <= 7e+07",
+        "task_size > 3e+06",
+        "offload_intensity > 0.1042",
+        "pcie_bytes > 4e+07"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes <= 7e+07 AND task_size > 3e+06 AND offload_intensity > 0.1042 AND pcie_bytes > 4e+07"
+    },
+    "42": {
+      "rule_id": 42,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes > 7e+07",
+        "is_sink <= 0.5",
+        "est_flops <= 5e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes > 7e+07 AND is_sink <= 0.5 AND est_flops <= 5e+06"
+    },
+    "43": {
+      "rule_id": 43,
+      "device": "GPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes > 7e+07",
+        "is_sink <= 0.5",
+        "est_flops > 5e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes > 7e+07 AND is_sink <= 0.5 AND est_flops > 5e+06"
+    },
+    "45": {
+      "rule_id": 45,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes > 7e+07",
+        "is_sink > 0.5",
+        "compute_intensity <= 0.04167"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes > 7e+07 AND is_sink > 0.5 AND compute_intensity <= 0.04167"
+    },
+    "46": {
+      "rule_id": 46,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu <= 0.5",
+        "est_memory_bytes > 7e+07",
+        "is_sink > 0.5",
+        "compute_intensity > 0.04167"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu <= 0.5 AND est_memory_bytes > 7e+07 AND is_sink > 0.5 AND compute_intensity > 0.04167"
+    },
+    "49": {
+      "rule_id": 49,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu > 0.5",
+        "est_memory_bytes <= 1e+07",
+        "pcie_bytes <= 3e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu > 0.5 AND est_memory_bytes <= 1e+07 AND pcie_bytes <= 3e+06"
+    },
+    "50": {
+      "rule_id": 50,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu > 0.5",
+        "est_memory_bytes <= 1e+07",
+        "pcie_bytes > 3e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu > 0.5 AND est_memory_bytes <= 1e+07 AND pcie_bytes > 3e+06"
+    },
+    "51": {
+      "rule_id": 51,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity <= 3.062",
+        "data_on_gpu > 0.5",
+        "est_memory_bytes > 1e+07"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity <= 3.062 AND data_on_gpu > 0.5 AND est_memory_bytes > 1e+07"
+    },
+    "54": {
+      "rule_id": 54,
+      "device": "CPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity > 3.062",
+        "est_memory_bytes <= 1.885e+06",
+        "offload_intensity <= 144"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity > 3.062 AND est_memory_bytes <= 1.885e+06 AND offload_intensity <= 144"
+    },
+    "55": {
+      "rule_id": 55,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity > 3.062",
+        "est_memory_bytes <= 1.885e+06",
+        "offload_intensity > 144"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity > 3.062 AND est_memory_bytes <= 1.885e+06 AND offload_intensity > 144"
+    },
+    "58": {
+      "rule_id": 58,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity > 3.062",
+        "est_memory_bytes > 1.885e+06",
+        "est_memory_bytes <= 3.155e+06",
+        "pcie_bytes <= 2.621e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity > 3.062 AND est_memory_bytes > 1.885e+06 AND est_memory_bytes <= 3.155e+06 AND pcie_bytes <= 2.621e+06"
+    },
+    "59": {
+      "rule_id": 59,
+      "device": "CPU",
+      "confidence": 0.6667,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity > 3.062",
+        "est_memory_bytes > 1.885e+06",
+        "est_memory_bytes <= 3.155e+06",
+        "pcie_bytes > 2.621e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity > 3.062 AND est_memory_bytes > 1.885e+06 AND est_memory_bytes <= 3.155e+06 AND pcie_bytes > 2.621e+06"
+    },
+    "60": {
+      "rule_id": 60,
+      "device": "GPU",
+      "confidence": 1.0,
+      "conditions": [
+        "est_memory_bytes > 1.485e+06",
+        "offload_intensity > 3.062",
+        "est_memory_bytes > 1.885e+06",
+        "est_memory_bytes > 3.155e+06"
+      ],
+      "summary": "est_memory_bytes > 1.485e+06 AND offload_intensity > 3.062 AND est_memory_bytes > 1.885e+06 AND est_memory_bytes > 3.155e+06"
+    }
+  }
+}

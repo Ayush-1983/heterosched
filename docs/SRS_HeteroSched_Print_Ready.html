@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>SRS v2.0 Complete Final — HeteroSched (VIT FF-180 Group 7)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body {
+    font-family: "Charter", "Georgia", "Times New Roman", serif;
+    color: #0f172a;
+    background: #ffffff;
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 0 20px;
+    font-size: 10pt;
+    line-height: 1.48;
+  }
+  h1 {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17pt;
+    color: #0f172a;
+    margin: 0 0 3px 0;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 12.2pt;
+    color: #0f172a;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 3px;
+    margin: 18px 0 8px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5pt;
+    color: #1e293b;
+    margin: 12px 0 5px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 5px 0 7px 0; text-align: justify; }
+  ul { margin: 5px 0 9px 20px; }
+  li { margin-bottom: 3.5px; }
+  hr { border: none; border-top: 1px solid #cbd5e1; margin: 14px 0; }
+  code {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 8.6pt;
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .math {
+    font-family: "Times New Roman", "Cambria Math", Georgia, serif;
+    font-style: italic;
+  }
+  .math sub, .math sup { font-style: normal; font-size: 75%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px 0;
+    font-size: 8.8pt;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f8fafc; font-weight: 600; color: #0f172a; }
+  .code-wrap {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    margin: 8px 0 12px 0;
+    page-break-inside: avoid;
+  }
+  .code-hdr {
+    background: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 3px 8px;
+    font-family: -apple-system, sans-serif;
+    font-size: 7.8pt;
+    font-weight: 600;
+    color: #475569;
+  }
+  pre {
+    margin: 0;
+    padding: 8px 10px;
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 8.2pt;
+    overflow-x: auto;
+    background: #fafafa;
+  }
+  .formula {
+    margin: 8px 0;
+    padding: 7px 14px;
+    background: #f8fafc;
+    border-left: 3px solid #334155;
+    text-align: center;
+    font-size: 10.2pt;
+  }
+  .fig-box {
+    margin: 12px 0 14px 0;
+    page-break-inside: avoid;
+    text-align: center;
+  }
+  .fig-cap {
+    font-family: -apple-system, sans-serif;
+    font-size: 8.6pt;
+    color: #475569;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .sig-grid {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    page-break-inside: avoid;
+    font-family: -apple-system, sans-serif;
+    font-size: 9.2pt;
+  }
+  .sig-box { border-top: 1px solid #334155; padding-top: 6px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<h1>Software Requirements Specification (SRS)</h1>
+<h2>AI-Driven Runtime Scheduling System for Heterogeneous CPU–GPU Architecture (<code>HeteroSched</code>)</h2>
+<hr/>
+<table><thead><tr><th>Institutional &amp; Document Metadata</th><th>Details</th></tr></thead><tbody>
+<tr><td><strong>Institute</strong></td><td>Vishwakarma Institute of Technology (VIT), Pune <em>(An Autonomous Institute affiliated to Savitribai Phule Pune University)</em></td></tr>
+<tr><td><strong>Department</strong></td><td>Department of Computer Engineering</td></tr>
+<tr><td><strong>Course / Subject</strong></td><td>Engineering Research and Innovation (ERI) — Form FF No. 180</td></tr>
+<tr><td><strong>Academic Year &amp; Semester</strong></td><td>2026–2027 · Semester V · Division CS-B · <strong>Group No. 7</strong></td></tr>
+<tr><td><strong>Document Identifier</strong></td><td><code>VIT-COMP-ERI-FF180-G07-SRS</code></td></tr>
+<tr><td><strong>Standard Conformance</strong></td><td>IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018</td></tr>
+<tr><td><strong>Project Start Date</strong></td><td>15 July 2026</td></tr>
+<tr><td><strong>Mid-Semester SRS Directive</strong></td><td>24 September 2026 <em>(ERI Mid-Semester Evaluation)</em></td></tr>
+<tr><td><strong>Current Release Version</strong></td><td>Version 2.0 (End-Semester Production Specification) — 28 November 2026</td></tr>
+<tr><td><strong>Project Team (Group 7)</strong></td><td>Ayush Rajendra Wable · Atharv Rahul Bacchewar · Shivam Sanjay Badgujar · Atharva Dyaneshwar Bagade</td></tr>
+<tr><td><strong>Internal Guide</strong></td><td>Prof. Vidula Meshram</td></tr>
+</tbody></table>
+<hr/>
+<h2>Document Control &amp; Chronological Revision History</h2>
+<table><thead><tr><th>Version</th><th>Date</th><th>Milestone / Phase</th><th>Author(s)</th><th>Description of Changes</th></tr></thead><tbody>
+<tr><td><strong>0.1</strong></td><td>15 July 2026</td><td>Project Inception</td><td>Group 7</td><td>Group formation, domain selection in Heterogeneous Parallel Computing, problem formulation, and initial survey of OpenMP, StarPU, CUDA, and ROCm scheduling limitations.</td></tr>
+<tr><td><strong>0.4</strong></td><td>05 August 2026</td><td>FF-180 Registration</td><td>Ayush R. Wable, Group 7</td><td>Formalized 7-layer system architecture, 9 project objectives, and initial runtime decision feature vector (<code>FF-180</code> Issue 01 Rev 00).</td></tr>
+<tr><td><strong>0.8</strong></td><td>04 September 2026</td><td>Prototype Spec</td><td>Ayush R. Wable</td><td>Specified offline oracle profiling sweep, supervised learning policy interface, and classical static threshold fallback.</td></tr>
+<tr><td><strong>1.0</strong></td><td><strong>24 September 2026</strong></td><td><strong>ERI Mid-Semester Review</strong></td><td>Group 7 <em>(Guided by Prof. V. Meshram)</em></td><td><strong>Formal IEEE 830 SRS baseline mandated during ERI Mid-Semester Review.</strong> Documented 3-kernel vertical slice, 7-classifier Pareto latency vs. accuracy selection, Williams Roofline fallback, and Scheduling Tax Bypass (<span class="math">τ</span>).</td></tr>
+<tr><td><strong>1.5</strong></td><td>20 October 2026</td><td>Post-Midsem Expansion</td><td>Ayush R. Wable</td><td>Added requirements for 7 HPC/AI kernels (<code>conv2d</code>, <code>fft</code>, <code>spmv</code>, <code>reduction</code>), Directed Acyclic Graph (DAG) VRAM residency (<code>data_on_gpu</code>, <code>is_sink</code>), and automated Tree-to-C++17 transpilation (<code>export_cpp_tree.py</code>).</td></tr>
+<tr><td><strong>2.0</strong></td><td><strong>28 November 2026</strong></td><td><strong>End-Semester Final</strong></td><td>Group 7</td><td>Added Concurrent Dual-Queue Earliest-Finish-Time (EFT) Runtime (<code>async_runtime.py</code>), Closed-Loop EWMA Drift Adaptation (<code>telemetry_monitor.py</code>), <code>@schedule_task</code> Python SDK, Native Desktop Profiler (<code>HeteroSched</code>), and full Requirement Traceability Matrix.</td></tr>
+</tbody></table>
+<hr/>
+<h2>1. Introduction</h2>
+<h3>1.1 Purpose</h3>
+<p>This Software Requirements Specification (SRS) defines the complete functional, non-functional, interface, and verification requirements for <strong><code>HeteroSched</code></strong>, an AI-driven intra-node runtime task scheduling system for heterogeneous CPU–GPU architectures. Originating from the FF-180 project registration initiated on <strong>15 July 2026</strong> and formally structured per the <strong>24 September 2026 ERI Mid-Semester Review</strong> directive, this document serves as the authoritative engineering contract between Group 7 and the internal evaluation panel led by Prof. Vidula Meshram.</p>
+<h3>1.2 Document Conventions</h3>
+<p>Requirement statements adhere to ISO/IEC/IEEE 29148:2018 normative keywords:</p>
+<ul>
+<li><strong>SHALL</strong>: Mandatory requirement verified by automated test or empirical benchmark.</li>
+<li><strong>SHOULD</strong>: Architectural recommendation enhancing performance, portability, or usability.</li>
+<li><strong>MAY</strong>: Optional capability permitted within system boundaries.</li>
+</ul>
+<p>Each specific requirement carries a unique identifier <code>FR-&lt;SUBSYSTEM&gt;-&lt;NN&gt;</code> (Functional) or <code>NFR-&lt;CATEGORY&gt;-&lt;NN&gt;</code> (Non-Functional) cross-referenced in Section 7 (Traceability Matrix).</p>
+<h3>1.3 Intended Audience and Reading Suggestions</h3>
+<ul>
+<li><strong>Academic Guide &amp; ERI Evaluation Panel (Prof. Vidula Meshram, Examiners):</strong> Sections 1, 2, 5, and 7 provide architectural novelty, hardware Roofline grounding, empirical benchmarks, and requirement-to-code traceability.</li>
+<li><strong>Systems &amp; Runtime Developers:</strong> Sections 3 and 4 detail exact analytical formulas, C++17 ABI signatures, thread-pool concurrency invariants, and PCIe DMA transfer rules.</li>
+<li><strong>Application / ML SDK Users:</strong> Sections 3.7 and 4.3 specify the <code>@schedule_task</code> decorator and Computer Vision DAG interfaces.</li>
+</ul>
+<h3>1.4 Product Scope</h3>
+<p>Modern heterogeneous nodes pair high-clock-rate, low-latency multicore CPUs (optimized for irregular control flow and L3-cached memory access) with massively parallel discrete GPUs (optimized for high arithmetic intensity SIMT/tensor throughput). Mainstream frameworks exhibit two systemic inefficiencies:</p>
+<ul>
+<li><strong>Static Placement Blindness:</strong> Deep learning frameworks (PyTorch/TensorFlow eager execution) require manual <code>.to(device)</code> placement and route <em>all</em> operations—including memory-bound scalar reductions and sparse pointer-chasing kernels—to the GPU, incurring severe PCIe Host-to-Device (H2D) and Device-to-Host (D2H) penalties while leaving host CPU cores idle.</li>
+<li><strong>Prohibitive ML Scheduling Overhead:</strong> Recent academic schedulers employing Graph Neural Networks (GNNs) or Deep Reinforcement Learning incur <span class="math">2--20 ms</span> per inference, exceeding microsecond-scale kernel execution times (<span class="math">Scheduling Tax  τ ≫ 1</span>).</li>
+</ul>
+<p><strong><code>HeteroSched</code></strong> bridges this gap by providing an intra-node runtime layer that:</p>
+<ul>
+<li>Extracts <span class="math">O(1)</span> pre-execution analytical task and DAG locality features without executing the workload.</li>
+<li>Compiles a leak-free validated Decision Tree classifier into zero-allocation <strong>native C++17 machine code (<code>4.9 ns</code> in-process latency)</strong> paired with an <span class="math">O(1)</span> <strong>Roofline Scheduling Tax Bypass</strong>.</li>
+<li>Dispatches tasks concurrently across a multi-threaded <strong>CPU Worker Pool</strong> and an asynchronous <strong>GPU Execution Stream</strong> using <strong>Queue-Aware Earliest-Finish-Time (EFT)</strong> work stealing.</li>
+<li>Continuously monitors live execution completions and hardware sensors (<code>psutil</code>, <code>nvidia-smi</code>, <code>amd-smi</code>) via an <strong>EWMA Closed-Loop Feedback Controller</strong> to self-heal under external CPU/GPU contention or thermal throttling.</li>
+</ul>
+<h3>1.5 Definitions, Acronyms, and Abbreviations</h3>
+<table><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>
+<tr><td><strong>AI (Arithmetic Intensity)</strong></td><td>Ratio of floating-point operations to total memory bytes accessed (<span class="math">FLOPs/Byte</span>).</td></tr>
+<tr><td><strong>CSR (Compressed Sparse Row)</strong></td><td>Compact sparse matrix storage using <code>crow_indices</code>, <code>col_indices</code>, and <code>values</code> arrays.</td></tr>
+<tr><td><strong>CUDA / ROCm-HIP</strong></td><td>NVIDIA Compute Unified Device Architecture / AMD Radeon Open Compute Heterogeneous Interface for Portability.</td></tr>
+<tr><td><strong>DAG</strong></td><td>Directed Acyclic Graph representing multi-stage task dependencies and intermediate tensor flow.</td></tr>
+<tr><td><strong>DMA (Pinned Host Memory)</strong></td><td>Page-locked host RAM enabling full-bandwidth PCIe Direct Memory Access transfers.</td></tr>
+<tr><td><strong>EFT (Earliest Finish Time)</strong></td><td>Queue-aware completion estimate <span class="math">EFT<sub>d</sub> = T<sub>wait</sub>(d) + T&#770;<sub>exec</sub>(d)</span>.</td></tr>
+<tr><td><strong>EWMA</strong></td><td>Exponentially Weighted Moving Average used for online execution drift detection.</td></tr>
+<tr><td><strong>H2D / D2H</strong></td><td>Host-to-Device (System DDR5 <span class="math">→</span> GPU VRAM) and Device-to-Host PCIe bus transfers.</td></tr>
+<tr><td><strong>Ridge Point</strong></td><td>Hardware balance point <span class="math">Peak<sub>FLOPs</sub> / Peak<sub>BW</sub></span> separating memory-bound and compute-bound regimes.</td></tr>
+<tr><td><strong>Scheduling Tax (<span class="math">τ</span>)</strong></td><td>Ratio of scheduler decision latency to task execution time: <span class="math">τ = T<sub>sched</sub> / T<sub>task</sub></span>.</td></tr>
+<tr><td><strong>SpMV</strong></td><td>Sparse Matrix–Dense Vector multiplication (<span class="math">y = A<sub>csr</sub> x</span>).</td></tr>
+</tbody></table>
+<h3>1.6 References</h3>
+<ul>
+<li>IEEE Computer Society, <em>IEEE Std 830-1998: IEEE Recommended Practice for Software Requirements Specifications</em>, 1998.</li>
+<li>ISO/IEC/IEEE, <em>29148:2018 Systems and Software Engineering — Life Cycle Processes — Requirements Engineering</em>, 2018.</li>
+<li>S. Williams, A. Waterman, and D. Patterson, &quot;Roofline: An Insightful Visual Performance Model for Multicore Architectures,&quot; <em>Communications of the ACM</em>, vol. 52, no. 4, pp. 65–76, 2009.</li>
+<li>H. Topcuoglu, S. Hariri, and M.-Y. Wu, &quot;Performance-Effective and Low-Complexity Task Scheduling for Heterogeneous Computing,&quot; <em>IEEE Transactions on Parallel and Distributed Systems (TPDS)</em>, vol. 13, no. 3, pp. 260–274, 2002.</li>
+<li>C. Augonnet, S. Thibault, R. Namyst, and P.-A. Wacrenier, &quot;StarPU: A Unified Platform for Task Scheduling on Heterogeneous Multicore Architectures,&quot; <em>Concurrency and Computation: Practice and Experience</em>, vol. 23, no. 2, pp. 187–198, 2011.</li>
+<li>VIT Pune Dept. of Computer Engineering, <em>Form FF No. 180 — Project Registration &amp; Progress Review (Group 7: AI-Driven Runtime Scheduling System for Heterogeneous CPU–GPU Architecture)</em>, Issue 01, Rev 00, 2026.</li>
+</ul>
+<hr/>
+<h2>2. Overall Description</h2>
+<h3>2.1 Product Perspective</h3>
+<p><code>HeteroSched</code> operates as an intermediate user-space runtime and developer SDK situated between high-level Python/PyTorch/NumPy user applications and low-level CPU (BLAS/OpenMP/SciPy) and GPU (NVIDIA CUDA / AMD ROCm-HIP) kernel libraries. It implements the complete 7-layer architecture established in Form FF-180:</p>
+
+<div class="fig-box">
+  <svg viewBox="0 0 820 330" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Helvetica Neue, Arial, sans-serif">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+      </marker>
+      <marker id="arr-fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+    </defs>
+    <rect x="10" y="8" width="800" height="314" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+    <!-- Layer 1 -->
+    <rect x="190" y="20" width="360" height="34" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.2"/>
+    <text x="370" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Layer 1: User Application, @schedule_task SDK &amp; Vision DAG</text>
+    <line x1="370" y1="54" x2="370" y2="72" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+    <!-- Layer 2 -->
+    <rect x="190" y="74" width="360" height="34" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.2"/>
+    <text x="370" y="95" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Layer 2: O(1) Task &amp; DAG Characterization (workloads.py)</text>
+    <line x1="370" y1="108" x2="370" y2="126" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+    <!-- Layer 3 -->
+    <rect x="145" y="128" width="450" height="40" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="370" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Layer 3: AI Scheduling Engine (scheduler_engine.py + libfast_tree)</text>
+    <text x="370" y="160" text-anchor="middle" font-size="9.5" fill="#047857">Tax Bypass + C++17 Tree (4.9 ns) + Offload Roofline + Queue-EFT</text>
+    <line x1="370" y1="168" x2="370" y2="186" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+    <!-- Layer 4 -->
+    <rect x="190" y="188" width="360" height="34" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+    <text x="370" y="209" text-anchor="middle" font-size="11" font-weight="600" fill="#1e3a8a">Layer 4: Concurrent Dual-Queue Runtime Core (async_runtime.py)</text>
+    <!-- Branches to L5 & L6 -->
+    <line x1="290" y1="222" x2="195" y2="242" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+    <line x1="450" y1="222" x2="545" y2="242" stroke="#334155" stroke-width="1.3" marker-end="url(#arr)"/>
+    <!-- Layer 5 & 6 -->
+    <rect x="55" y="244" width="270" height="32" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/>
+    <text x="190" y="264" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1e40af">Layer 5: CPU Worker Pool (BLAS / SciPy)</text>
+    <rect x="415" y="244" width="275" height="32" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1.2"/>
+    <text x="552" y="264" text-anchor="middle" font-size="10.5" font-weight="600" fill="#065f46">Layer 6: GPU Stream (CUDA / ROCm-HIP)</text>
+    <!-- Into Layer 7 -->
+    <line x1="190" y1="276" x2="290" y2="286" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+    <line x1="552" y1="276" x2="450" y2="286" stroke="#334155" stroke-width="1.2" marker-end="url(#arr)"/>
+    <rect x="165" y="286" width="410" height="28" rx="4" fill="#fefce8" stroke="#ca8a04" stroke-width="1.2"/>
+    <text x="370" y="304" text-anchor="middle" font-size="10.5" font-weight="600" fill="#854d0e">Layer 7: Telemetry &amp; Drift Monitor (psutil / nvidia-smi / amd-smi)</text>
+    <!-- Closed-loop feedback path -->
+    <path d="M 575 300 L 765 300 L 765 148 L 600 148" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-fb)"/>
+    <text x="758" y="226" text-anchor="end" font-size="9.5" font-weight="600" fill="#065f46">Closed-Loop EWMA Feedback</text>
+  </svg>
+  <div class="fig-cap">Figure 2.1 — FF-180 7-Layer Closed-Loop Heterogeneous Scheduling Architecture</div>
+</div>
+
+<h3>2.2 Product Functions</h3>
+<ul>
+<li><strong>Static <span class="math">O(1)</span> Workload Characterization:</strong> Computes exact FLOPs, memory footprint, PCIe H2D/D2H transfer volume, arithmetic intensity, and offload intensity across 7 representative HPC/AI kernels and 4 multi-stage DAG topologies.</li>
+<li><strong>Leak-Free Hardware Profiling &amp; Pareto Model Selection:</strong> Benchmarks tasks across host-resident and VRAM-resident tensor states, evaluates 7 ML classifiers using grouped cross-validation, and selects the Pareto-optimal hot-path estimator.</li>
+<li><strong>Automated Tree-to-C++17 Native Compilation:</strong> Transpiles trained <code>scikit-learn</code> Decision Trees into zero-allocation C++17 shared libraries (<code>.so</code> / <code>.dylib</code>) with verified <span class="math">100.0\%</span> numerical parity.</li>
+<li><strong>Self-Aware Tax Bypass &amp; Locality-Aware Roofline Fallback:</strong> Bypasses ML inference when <span class="math">T&#770;<sub>CPU</sub> < T<sub>sched</sub></span> and enforces hardware Roofline safety under low confidence (<span class="math">< 0.65</span>) or cold start.</li>
+<li><strong>Concurrent Dual-Queue Execution &amp; EFT Work Stealing:</strong> Executes independent tasks and unlocked DAG branches in parallel across CPU workers and the GPU stream while dynamically balancing queue backlogs.</li>
+<li><strong>Closed-Loop Contention &amp; Thermal Drift Adaptation:</strong> Tracks per-kernel nominal baselines and EWMA slowdown ratios to reroute workloads live when CPU or GPU contention occurs.</li>
+<li><strong>Interactive Native Desktop Profiler &amp; 1-Line SDK:</strong> Exposes <code>@schedule_task</code> for rapid integration alongside a Perfetto/Nsight-class desktop workbench (<code>HeteroSched.app</code>).</li>
+</ul>
+<h3>2.3 User Classes and Characteristics</h3>
+<table><thead><tr><th>User Class</th><th>Technical Expertise</th><th>Primary Interaction Mode</th></tr></thead><tbody>
+<tr><td><strong>ML &amp; Systems Engineers</strong></td><td>Proficient in Python, PyTorch, NumPy, CUDA/ROCm pipelines</td><td>Imports <code>@schedule_task</code> and <code>AsyncHeterogeneousRuntime</code> to accelerate multi-stage inference/compute pipelines.</td></tr>
+<tr><td><strong>HPC &amp; Architecture Researchers</strong></td><td>Strong background in Roofline modeling, DAG scheduling, C++</td><td>Modifies <code>workloads.py</code>, <code>fallback_heuristic.py</code>, and <code>export_cpp_tree.py</code>; analyzes CSV/PNG empirical outputs.</td></tr>
+<tr><td><strong>Academic Evaluators / Guides</strong></td><td>Domain experts evaluating correctness, explainability, and live behavior</td><td>Inspects <code>HeteroSched</code> desktop timeline, AST split rules, Roofline plots, and live fault-injection recovery.</td></tr>
+</tbody></table>
+<h3>2.4 Operating Environment</h3>
+<ul>
+<li><strong>Bare-Metal Linux Target (Primary Validation):</strong> Ubuntu 22.04 / 24.04 LTS (<code>x86_64</code>, Linux Kernel <span class="math">≥ 5.15</span>), <code>g++</code> <span class="math">≥ 11</span> (<code>-O3 -std=c++17</code>), Python <span class="math">≥ 3.10</span>, PyTorch <span class="math">≥ 2.2</span> with <strong>NVIDIA CUDA (<span class="math">≥ 12.x</span>, <code>nvidia-smi</code>)</strong> or <strong>AMD ROCm (<span class="math">≥ 6.2 / 7.2</span>, <code>amd-smi</code> / <code>rocm-smi</code>)</strong>, e.g., AMD Ryzen 5 7600X (DDR5-5200) + discrete PCIe Gen4 x16 GPU (Radeon RX 9070 XT / NVIDIA RTX / A100 lab workstations).</li>
+<li><strong>Cross-Platform Development &amp; Offline Demo Target:</strong> macOS <span class="math">≥ 13.0</span> (<code>arm64</code> Apple Silicon M2), Apple <code>clang++</code> <span class="math">≥ 17</span>, <code>swiftc</code> $\ge 5.9<code> (Cocoa + </code>WebKit.framework`), utilizing real host CPU execution paired with the calibrated discrete PCIe Gen4 x16 + Roofline analytical GPU timing engine.</li>
+</ul>
+<h3>2.5 Design and Implementation Constraints</h3>
+<ul>
+<li><strong>Zero Pre-Execution Data Inspection (<code>CON-01</code>):</strong> The scheduler SHALL NOT read tensor values or execute trial runs at dispatch time; characterization MUST complete in <span class="math">O(1)</span> using shape, dtype, and graph metadata only.</li>
+<li><strong>Hot-Path Latency Ceiling (<code>CON-02</code>):</strong> Policy evaluation MUST NOT allocate <code>pandas.DataFrame</code> objects on the critical path and SHALL remain below <span class="math">10 µs</span> via Python FFI and below <span class="math">25 ns</span> in native C++17.</li>
+<li><strong>Python GIL &amp; Thread Oversubscription (<code>CON-03</code>):</strong> Concurrent worker pools MUST release the Python GIL during kernel execution and restrict intra-op OpenMP/PyTorch threads (<code>torch.set_num_threads(1)</code>) when multiple CPU workers are active.</li>
+<li><strong>Offline Air-Gapped Execution (<code>CON-04</code>):</strong> The desktop profiler and server SHALL operate on <code>127.0.0.1</code> using zero external cloud APIs, npm runtime dependencies, or remote CDNs so demonstrations succeed in network-restricted laboratories.</li>
+</ul>
+<h3>2.6 Assumptions and Dependencies</h3>
+<ul>
+<li>Input tensors fit within available host RAM and discrete GPU VRAM capacity for single-node execution.</li>
+<li>Python scientific packages (<code>numpy</code>, <code>scipy</code>, <code>scikit-learn</code>, <code>pandas</code>, <code>matplotlib</code>, <code>rich</code>, <code>joblib</code>, <code>psutil</code>, <code>Pillow</code>) and a standard C++17 compiler (<code>g++</code> or <code>clang++</code>) are installed on the host.</li>
+</ul>
+<hr/>
+<h2>3. System Features and Functional Requirements</h2>
+<h3>3.1 Task &amp; DAG Characterization Subsystem (<code>workloads.py</code>)</h3>
+<ul>
+<li><strong><code>FR-CHAR-01</code> (Multi-Domain &amp; Irregular Graph Kernel Suite):</strong> The system SHALL support eight representative workload kernels spanning distinct architectural regimes:</li>
+<li><code>matmul</code>: Dense FP32 GEMM (<span class="math">2N<sup>3</sup></span> FLOPs, <span class="math">12N<sup>2</sup></span> bytes).</li>
+<li><code>conv2d</code>: 4D FP32 2D Convolution (<span class="math">B=4, C<sub>in</sub>=16, C<sub>out</sub>=32, K=3×3</span>).</li>
+<li><code>fft</code>: 1D Real Fast Fourier Transform (<span class="math">⌊ 2.5 N log<sub>2</sub> N ⌋</span> FLOPs, complex64 spectrum).</li>
+<li><code>spmv</code>: CSR Sparse Matrix–Vector product (<span class="math">2 · nnz</span> FLOPs, indirect <code>int64</code> column gather).</li>
+<li><code>graph_pagerank</code>: Irregular scale-free Graph PageRank frontier sweep (<span class="math">2E + 2V</span> FLOPs, skewed Pareto neighbor gather).</li>
+<li><code>reduction</code>: L2 dot-product reduction (<span class="math">2N</span> FLOPs, <span class="math">4-byte</span> scalar output).</li>
+<li><code>vector_add</code>: Elementwise FP32 addition (<span class="math">N</span> FLOPs, <span class="math">12N</span> bytes).</li>
+<li><code>memcopy</code>: Pure buffer clone (<span class="math">0</span> FLOPs, <span class="math">8N</span> bytes).</li>
+<li><strong><code>FR-CHAR-01b</code> (Section 8 Input Security Validation):</strong> <code>validate_task_input()</code> SHALL strictly reject unknown kernel names, boolean/non-integer dimensions, negative/zero sizes, or memory-exhaustion sizes prior to buffer allocation.</li>
+<li><strong><code>FR-CHAR-02</code> (PCIe Tensor Lifetime Accounting):</strong> <code>estimate_features()</code> SHALL explicitly distinguish <code>data_on_gpu</code> (<span class="math">0 = Host RAM</span>, <span class="math">1 = GPU VRAM</span>) and <code>is_sink</code> (<span class="math">0 = intermediate DAG tensor</span>, <span class="math">1 = host-returned output</span>), computing effective PCIe transfer volume as:</li>
+</ul>
+<div class="formula"><span class="math">pcie<sub>b</sub>ytes = (1 - data<sub>o</sub>n<sub>g</sub>pu) · B<sub>H2D</sub> + is<sub>s</sub>ink · B<sub>D2H</sub></span></div>
+<ul>
+<li><strong><code>FR-CHAR-03</code> (Derived Physical Ratios):</strong> The module SHALL compute both kernel Arithmetic Intensity (<span class="math">AI = FLOPs / B<sub>mem</sub></span>) and Offload Intensity (<span class="math">OI = FLOPs / (pcie<sub>b</sub>ytes + 1)</span>) in <span class="math">O(1)</span> time.</li>
+<li><strong><code>FR-CHAR-04</code> (Topological DAG Generation):</strong> The module SHALL generate multi-stage task graphs (<code>vision_pipeline</code>, <code>transformer_block</code>, <code>scientific_pde</code>, <code>diamond_fusion</code>) with explicit parent task IDs and causal <code>dependency_depth</code> <span class="math">≥ 1</span>.</li>
+</ul>
+<h3>3.2 Heterogeneous Execution Backend (<code>device_backend.py</code>)</h3>
+<ul>
+<li><strong><code>FR-EXEC-01</code> (Pre-Allocated Thread-Safe Buffers):</strong> Input arrays and tensors SHALL be allocated and cached outside <code>time.perf_counter()</code> regions inside a <code>threading.Lock</code>-protected bounded LRU cache (<span class="math">≤ 24</span> entries) so random number generation never pollutes kernel timing.</li>
+<li><strong><code>FR-EXEC-02</code> (JIT &amp; Library Warm-Up):</strong> <code>warmup_devices()</code> SHALL execute untimed warm-up passes across all seven kernels on active CPU and GPU backends prior to dataset profiling or benchmarking to eliminate first-call JIT compilation spikes.</li>
+<li><strong><code>FR-EXEC-03</code> (Honest Bare-Metal PCIe Timing):</strong> When <code>GPU_MODE == &quot;real&quot;</code>, <code>_run_gpu_real()</code> SHALL synchronize the CUDA/ROCm stream before and after timing, include H2D DMA transfers when <code>data_on_gpu == False</code>, include D2H DMA transfers when <code>return_to_host == True</code>, and apply safe fallbacks if <code>pin_memory()</code> or <code>SparseCsrCUDA</code> is unsupported by the host driver.</li>
+<li><strong><code>FR-EXEC-04</code> (Cross-Device Penalty on CPU):</strong> When an upstream DAG parent leaves its output in GPU VRAM (<code>data_on_gpu == True</code>) and the scheduler assigns the child task to CPU, <code>run_on_cpu()</code> SHALL include the D2H PCIe transfer cost required to copy upstream inputs back to host memory.</li>
+<li><strong><code>FR-EXEC-05</code> (Physics-Grounded Fallback Simulator):</strong> When no CUDA/ROCm device is attached (<code>GPU_MODE == &quot;simulated&quot;</code>), GPU execution time SHALL be computed from an analytical Roofline + PCIe Gen4 x16 (<span class="math">24 GB/s</span>, <span class="math">15 µs</span> DMA latency) + Hockney CU-occupancy model calibrated to discrete GPU hardware.</li>
+</ul>
+<h3>3.3 Offline Profiler &amp; Model Selection Pipeline (<code>build_dataset.py</code>, <code>train_scheduler.py</code>, <code>compare_models.py</code>)</h3>
+<ul>
+<li><strong><code>FR-PROF-01</code> (Comprehensive Sweep):</strong> <code>build_dataset.py</code> SHALL profile 200 distinct <code>(kind, size, data_on_gpu, is_sink)</code> configurations across multiple trials (<span class="math">≥ 600</span> total rows), decoupling <code>dependency_depth</code> from <code>data_on_gpu</code> to prevent spurious feature collinearity.</li>
+<li><strong><code>FR-PROF-02</code> (Leak-Free Grouped Cross-Validation):</strong> <code>train_scheduler.py</code> and <code>compare_models.py</code> SHALL partition train/test folds using 5-fold <code>GroupKFold</code> grouped by <code>(kind, size, data_on_gpu, is_sink)</code> so repeated trials of an identical configuration never leak across train and test sets.</li>
+<li><strong><code>FR-PROF-03</code> (Multi-Model Pareto Evaluation):</strong> <code>compare_models.py</code> SHALL evaluate seven candidate classifiers (<code>Decision Tree</code>, <code>Random Forest</code>, <code>Gradient Boosting</code>, <code>Logistic Regression</code>, <code>KNN</code>, <code>SVM-RBF</code>, <code>Naive Bayes</code>) on accuracy, F1, single-row inference latency, and Scheduling Tax <span class="math">τ</span>, selecting the fastest C++-transpilable model within <span class="math">5\%</span> of peak ensemble accuracy meeting a <span class="math">< 35 µs</span> Python latency budget.</li>
+</ul>
+<h3>3.4 Native C++17 Scheduling Engine &amp; Fallbacks (<code>export_cpp_tree.py</code>, <code>scheduler_engine.py</code>, <code>fallback_heuristic.py</code>)</h3>
+<ul>
+<li><strong><code>FR-SCHED-01</code> (Automated C++17 Transpilation):</strong> <code>export_cpp_tree.py</code> SHALL recursively emit the trained <code>DecisionTreeClassifier</code> split arrays into zero-allocation <code>extern &quot;C&quot;</code> C++17 code (<code>models/fast_tree.cpp</code>), compile a native shared library (<code>libfast_tree.so</code> / <code>libfast_tree.dylib</code>) with <code>-O3 -std=c++17</code>, and export human-readable leaf conditions to <code>models/tree_rules.json</code>.</li>
+<li><strong><code>FR-SCHED-02</code> (Bit-Exact Parity Verification):</strong> <code>export_cpp_tree.py</code> SHALL verify <span class="math">100.0\%</span> class and probability agreement (<span class="math">ε < 10<sup>-6</sup></span>) between the compiled C++17 binary and <code>scikit-learn</code> across all profiled dataset rows, aborting with an <code>AssertionError</code> on any mismatch.</li>
+<li><strong><code>FR-SCHED-03</code> (Roofline Scheduling Tax Bypass):</strong> Prior to ML evaluation, the engine SHALL compute the <span class="math">O(1)</span> Roofline CPU lower-bound execution time:</li>
+</ul>
+<div class="formula"><span class="math">T&#770;<sub>CPU,min</sub> = max((FLOPs) / (Peak<sub>CPU,FLOPs)</sub>,  \frac{B<sub>mem</sub>}{Peak<sub>CPU,BW</sub>}) + 𝕀(data<sub>o</sub>n<sub>g</sub>pu) · T<sub>D2H</sub></span></div>
+<p>If <span class="math">T&#770;<sub>CPU,min</sub> < T<sub>overhead</sub></span>, the engine SHALL bypass ML inference and dispatch immediately via the <span class="math">O(1)</span> Roofline rule.</p>
+<ul>
+<li><strong><code>FR-SCHED-04</code> (Confidence Gating &amp; Offload Roofline Fallback):</strong> If ML prediction confidence falls below <code>CONFIDENCE_THRESHOLD</code> (<span class="math">0.65</span>) or no trained model file exists, the engine SHALL fall back deterministically to <code>roofline_choice()</code>.</li>
+<li><strong><code>FR-SCHED-05</code> (Queue-Aware EFT Load Balancing):</strong> <code>decide_concurrent()</code> SHALL combine live CPU worker and GPU stream wait horizons (<code>cpu_wait_us</code>, <code>gpu_wait_us</code>) with predicted execution durations, stealing tasks across domains when the alternative domain reduces Earliest Finish Time by <span class="math">> 15\%</span>.</li>
+</ul>
+<h3>3.5 Concurrent Dual-Queue Runtime &amp; Benchmarking (<code>async_runtime.py</code>, <code>benchmark.py</code>)</h3>
+<ul>
+<li><strong><code>FR-RT-01</code> (Parallel CPU + GPU Execution):</strong> <code>AsyncHeterogeneousRuntime</code> SHALL execute CPU tasks across <span class="math">K</span> dedicated worker threads (<code>CPU-0</code>..<code>CPU-(K-1)</code>) simultaneously alongside a dedicated GPU stream worker (<code>GPU-0</code>).</li>
+<li><strong><code>FR-RT-02</code> (Dynamic Topological DAG Unlocking):</strong> Child tasks in a DAG SHALL remain blocked until all upstream <code>parents</code> complete, at which instant <code>data_on_gpu</code> SHALL be set to <code>1</code> iff all parent tasks executed on <code>GPU</code>.</li>
+<li><strong><code>FR-RT-03</code> (Global DAG Oracle &amp; FF-180 8-Metric Benchmark):</strong> <code>benchmark.py</code> SHALL evaluate <code>Proposed (C++17 + Queue-EFT)</code> against <strong>Static Scheduling, Dynamic Scheduling, Guided Scheduling, Classical Work-Stealing</strong>, <code>Roofline-Heuristic</code>, <code>Always-GPU</code>, and <code>Always-CPU</code> across all eight FF-180 Section 13 metrics: Execution Time, Throughput (tasks/s &amp; GFLOP/s), CPU Utilization, GPU Utilization, P95/P99 Tail Latency, Scheduling Overhead, CPU/GPU Task Distribution, and Resource Utilization Efficiency, alongside reproducible containerization via <code>Dockerfile</code>.</li>
+</ul>
+<h3>3.6 Telemetry &amp; Closed-Loop Online Adaptation (<code>telemetry_monitor.py</code>, <code>chaos_demo.py</code>)</h3>
+<ul>
+<li><strong><code>FR-ADAPT-01</code> (Auto-Detected Hardware Sensors):</strong> <code>HardwareTelemetryMonitor</code> SHALL query host CPU/RAM load via <code>psutil</code> and automatically probe <code>amd-smi</code>, <code>rocm-smi</code>, or <code>nvidia-smi</code> for GPU utilization, VRAM consumption, and die temperature, falling back cleanly to stream-occupancy tracking when discrete CLI tools are absent.</li>
+<li><strong><code>FR-ADAPT-02</code> (EWMA Execution Drift Controller):</strong> <code>record_feedback()</code> SHALL calibrate per-kernel nominal baselines during <code>NOMINAL</code> operation and update EWMA slowdown multipliers (<span class="math">α = 0.30</span>) upon each task completion. When <code>cpu_drift_mult</code> or <code>gpu_drift_mult</code> <span class="math">≥ 1.80</span>, the engine SHALL transition state to <code>CPU_DEGRADED</code> or <code>GPU_DEGRADED</code> and dynamically reroute eligible tasks to the healthy domain, recovering automatically to <code>NOMINAL</code> once contention subsides.</li>
+<li><strong><code>FR-ADAPT-03</code> (Controlled Fault Injection):</strong> <code>ChaosInjector</code> SHALL provide thread-safe multi-core ALU/memory stress generation and configurable GPU stream stall injection for deterministic closed-loop verification.</li>
+</ul>
+<h3>3.7 Developer SDK &amp; Native Desktop Profiler (<code>scheduler_sdk.py</code>, <code>app.py</code>, <code>desktop_app.py</code>)</h3>
+<ul>
+<li><strong><code>FR-UI-01</code> (<code>@schedule_task</code> Decorator):</strong> <code>scheduler_sdk.py</code> SHALL provide a 1-line Python function decorator that extracts NumPy/PyTorch tensor metadata in <span class="math">O(1)</span>, dispatches via <code>SchedulingEngine</code>, and feeds measured execution latency back into <code>record_feedback()</code>.</li>
+<li><strong><code>FR-UI-02</code> (Real 4-Stage Computer Vision DAG):</strong> <code>run_image_cv_dag()</code> SHALL execute a 4-stage pixel pipeline (<em>FP32 Normalize <span class="math">→</span> 16<span class="math">→</span>32ch 2D Feature Convolution <span class="math">→</span> Spectral RFFT <span class="math">→</span> L2 Energy Reduction</em>) on user-supplied PNG/JPG images or synthetic calibration targets.</li>
+<li><strong><code>FR-UI-03</code> (Native Desktop Workbench):</strong> <code>HeteroSched</code> SHALL package a fixed-viewport, 4-view profiler (<code>Execution Trace</code>, <code>Roofline Analyzer</code>, <code>Vision DAG Studio</code>, <code>Benchmarks &amp; C++ AST</code>) accessible as a compiled Cocoa/WebKit <code>.app</code> bundle on macOS (<code>HeteroSched.app</code>) and a frameless desktop window on Ubuntu Linux (<code>desktop_app.py</code>).</li>
+</ul>
+<h3>3.8 Real Deep Learning Training Loop Validation (<code>live_cnn_benchmark.py</code>)</h3>
+<ul>
+<li><strong><code>FR-DL-01</code> (MNIST CNN End-to-End Validation — Midsem-to-Endsem Continuity):</strong> The system SHALL validate end-to-end neural network training integration (<code>live_cnn_benchmark.py</code>) on the real MNIST handwritten digit dataset (<span class="math">4,096</span> images, 2-layer <code>Conv2d</code> + 2-layer <code>Linear</code> architecture), routing high-FLOP forward/backward convolution passes to the accelerator while deferring tiny scalar loss/accuracy synchronizations via Tax Bypass to eliminate per-batch host-device stall barriers.</li>
+</ul>
+<hr/>
+<h2>4. External Interface Requirements</h2>
+<h3>4.1 User Interfaces</h3>
+<ul>
+<li><strong>Desktop Profiler (<code>HeteroSched.app</code> / <code>dashboard/index.html</code>):</strong> Fixed <code>100vw × 100vh</code> split-pane workbench providing a millisecond-ruled multi-lane execution trace canvas with DAG dependency bezier overlays, interactive log-log Williams Roofline chart, C++17 AST leaf rule inspector, drag-and-drop image/CSV import, live 4-policy race runner, and keyboard shortcuts (<code>1</code>–<code>4</code>, <code>↑</code>/<code>↓</code>, <code>Cmd+R</code>, <code>Cmd+B</code>).</li>
+<li><strong>CLI Telemetry Table (<code>runtime_core.py</code>):</strong> Color-coded terminal trace via <code>rich.table</code> logging task ID, DAG stage, kernel, input residency, assigned hardware lane, leaf rule ID, scheduling overhead (<span class="math">µs</span>), and execution span (<span class="math">ms</span>).</li>
+</ul>
+<h3>4.2 Hardware Interfaces</h3>
+<ul>
+<li><strong>PCIe Host–Device Interconnect:</strong> Pinned host memory buffers (<code>cudaHostAlloc</code> / <code>torch.Tensor.pin_memory</code>) transferring data across PCIe Gen4/5 lanes between system DDR5/LPDDR5 memory and discrete GPU GDDR6/HBM memory.</li>
+<li><strong>Accelerator Driver Stack:</strong> Dispatches kernels through PyTorch&#x27;s CUDA (<code>cuBLAS</code>, <code>cuDNN</code>, <code>cuFFT</code>, <code>cuSPARSE</code>) and AMD ROCm (<code>hipBLAS</code>, <code>MIOpen</code>, <code>hipFFT</code>, <code>hipSPARSE</code>) runtime APIs, plus <code>nvidia-smi</code> / <code>amd-smi</code> sensor polling.</li>
+</ul>
+<h3>4.3 Software Interfaces &amp; Native C++17 ABI</h3>
+<ul>
+<li><strong>Compiled C++17 Shared Library (<code>models/libfast_tree.{so,dylib}</code>):</strong></li>
+</ul>
+<div class="code-wrap"><div class="code-hdr">CPP</div><pre>  extern &quot;C&quot; int decide_full_hotpath(
+      const double* feat,          // [9] normalized feature vector
+      double h2d_bytes,            // Host-to-Device transfer bytes
+      double d2h_bytes,            // Device-to-Host transfer bytes
+      double overhead_thresh_us,   // Measured hot-path threshold for Tax Bypass
+      double conf_thresh,          // Minimum probability threshold (0.65)
+      double* out_conf,            // Output: leaf prediction confidence [0, 1]
+      int* out_bypassed,           // Output: 1 if Tax Bypassed, else 0
+      int* out_fallback,           // Output: 1 if Roofline fallback used, else 0
+      int* out_rule_id,            // Output: C++17 AST leaf node ID (-1 on bypass)
+      double* out_est_cpu_us       // Output: Roofline lower-bound CPU time (us)
+  ) noexcept;</pre></div>
+<ul>
+<li><strong>Python Developer SDK (<code>scheduler_sdk.py</code>):</strong> <code>@schedule_task(ops_per_byte: float, gpu_fn: Callable)</code> and <code>run_image_cv_dag(image_source)</code>.</li>
+</ul>
+<h3>4.4 Communications Interfaces</h3>
+<ul>
+<li>Local loopback HTTP/1.1 REST + Server-Sent Events (<code>text/event-stream</code>) bound strictly to <code>127.0.0.1</code>:</li>
+<li><code>GET /api/status</code> · <code>GET /api/source</code> · <code>GET /api/events</code> (SSE)</li>
+<li><code>POST /api/run_stream</code> · <code>POST /api/race</code> · <code>POST /api/chaos</code> · <code>POST /api/image_dag</code></li>
+</ul>
+<hr/>
+<h2>5. Non-Functional Requirements</h2>
+<table><thead><tr><th>ID</th><th>Category</th><th>Specification &amp; Quantitative Acceptance Criterion</th></tr></thead><tbody>
+<tr><td><strong><code>NFR-PERF-01</code></strong></td><td>Native Policy Latency</td><td>In-process C++17 hot-path decision latency SHALL be <span class="math">≤ 25 ns</span> per task (<code>4.9 ns</code> achieved on arm64 <code>-O3</code>).</td></tr>
+<tr><td><strong><code>NFR-PERF-02</code></strong></td><td>Python FFI Latency</td><td>End-to-end Python <code>ctypes</code> decision latency using thread-local buffers SHALL be <span class="math">≤ 10 µs</span> (<code>2.36–8.1 µs</code> achieved, a <span class="math">>12×--40×</span> reduction vs. Midsem <code>pandas</code> baseline).</td></tr>
+<tr><td><strong><code>NFR-PERF-03</code></strong></td><td>Concurrent Speedup</td><td>On mixed 80-task DAG + kernel streams, <code>HeteroSched</code> SHALL achieve shorter concurrent wall-clock makespan than both <code>Always-GPU</code> (<span class="math">≥ 1.5×</span> speedup; <code>2.02x</code> achieved) and <code>Always-CPU</code> (<span class="math">≥ 5.0×</span> speedup; <code>11.39x</code> achieved).</td></tr>
+<tr><td><strong><code>NFR-REL-01</code></strong></td><td>Graceful Degradation</td><td>Missing <code>.joblib</code> or <code>.so</code>/<code>.dylib</code> artifacts SHALL NEVER crash user workloads; the engine SHALL degrade transparently to <code>roofline_choice()</code>.</td></tr>
+<tr><td><strong><code>NFR-SAFE-01</code></strong></td><td>Thread Safety</td><td>Concurrent calls to <code>decide_concurrent()</code>, <code>record_feedback()</code>, and LRU buffer caches across <span class="math">≥ 8</span> threads SHALL exhibit zero data races or <code>OrderedDict</code> mutation exceptions.</td></tr>
+<tr><td><strong><code>NFR-XAI-01</code></strong></td><td>Explainability</td><td><span class="math">100\%</span> of scheduling decisions SHALL emit an auditable <code>rule_id</code> and human-readable physical split condition trace (<code>FF-180</code> Section 9).</td></tr>
+<tr><td><strong><code>NFR-SUST-01</code></strong></td><td>Energy &amp; Cost Efficiency</td><td>By co-scheduling memory-bound tasks onto idle host CPUs and avoiding redundant PCIe transfers via VRAM residency, the runtime SHALL reduce accelerator queue active duration and thermal throttling risk (<code>FF-180</code> Rubric #3).</td></tr>
+</tbody></table>
+<h3>5.1 Mid-Semester vs. End-Semester Progression Summary (Complete Lifecycle Coverage)</h3>
+<table><thead><tr><th>Capability Dimension</th><th>Mid-Semester Baseline (15 July – 24 Sept 2026)</th><th>Final End-Semester System (25 Sept – 28 Nov 2026)</th></tr></thead><tbody>
+<tr><td><strong>Workload Suite</strong></td><td>3 synthetic kernels (<code>matmul</code>, <code>vector_add</code>, <code>memcopy</code>) + MNIST CNN loop</td><td>7 HPC/AI kernels (<code>+ conv2d</code>, <code>fft</code>, <code>spmv</code>, <code>reduction</code>) + 4 multi-stage DAG topologies + 4-stage Real Image CV Pipeline</td></tr>
+<tr><td><strong>Data &amp; Validation</strong></td><td>63-row sweep; single 75/25 split; 7 classifiers compared (<code>compare_models.py</code>)</td><td>600-row PCIe/VRAM lifetime sweep; leak-free 5-fold <code>GroupKFold</code> across unseen configurations (<code>87.5%</code> generalization)</td></tr>
+<tr><td><strong>Policy Inference</strong></td><td>Python <code>pandas</code> + <code>scikit-learn</code> Decision Tree (<code>95–195 µs</code>) + Tax Bypass</td><td>Auto-transpiled zero-allocation <strong>C++17 shared library (<code>4.9 ns</code> native / <code>2.36 µs</code> FFI — <code>19,420x</code> speedup)</strong> with <code>100.0%</code> parity</td></tr>
+<tr><td><strong>Safety Fallback</strong></td><td>Static FLOPS threshold (<code>5e8</code>) + basic Williams Roofline ridge rule</td><td>Locality-Aware Offload Roofline accounting for <code>data_on_gpu</code>, <code>is_sink</code>, and PCIe Gen4 x16 (<code>24 GB/s</code>) vs. GDDR6 (<code>640 GB/s</code>)</td></tr>
+<tr><td><strong>Execution Runtime</strong></td><td>Sequential single-queue <code>for</code> loop (<code>runtime_core.py</code>)</td><td>True <strong>Concurrent Dual-Queue Runtime (<code>async_runtime.py</code>)</strong> (3 CPU workers + 1 GPU stream) with Queue-Aware EFT work stealing (<code>2.02x</code> faster than <code>Always-GPU</code>)</td></tr>
+<tr><td><strong>Feedback Loop</strong></td><td>Open-loop CSV logging (<code>logs/run_log.csv</code>)</td><td><strong>Closed-Loop EWMA Drift Controller</strong> + live <code>psutil</code>/<code>nvidia-smi</code>/<code>amd-smi</code> polling + <code>ChaosInjector</code> self-healing</td></tr>
+<tr><td><strong>Developer &amp; User UX</strong></td><td>Terminal <code>rich</code> table + static <code>matplotlib</code> PNG charts</td><td>1-line <code>@schedule_task</code> Python SDK + Native Desktop Profiler (<code>HeteroSched.app</code> on macOS / frameless app on Ubuntu)</td></tr>
+</tbody></table>
+<h3>5.2 Safety, Transparency, Ethics &amp; Environmental Sustainability (FF-180 Sections 8–10)</h3>
+<ul>
+<li><strong>Operational Safety (FF-180 Section 8):</strong> Consistent with the FF-180 principle that <em>&quot;an AI-based scheduler must never act as an unguarded single point of failure,&quot;</em> <code>HeteroSched</code> enforces three deterministic safety gates: (a) Cold-Start / Missing-Artifact Roofline Fallback, (b) Low-Confidence Probability Gating (<span class="math">< 0.65</span>), and (c) Roofline Scheduling Tax Bypass when <span class="math">τ ≥ 1.0</span>.</li>
+<li><strong>Algorithmic Transparency &amp; Auditability (FF-180 Section 9):</strong> Unlike black-box GNN or Deep RL policies, every decision emits an exact C++17 AST <code>LEAF_&lt;id&gt;</code> and boolean hardware threshold chain inspectable live inside <code>HeteroSched.app</code>.</li>
+<li><strong>Environmental &amp; Economic Sustainability (FF-180 Rubric #3):</strong> Co-utilizing already-powered host CPU cores for bandwidth-bound tasks reduces GPU command-queue saturation by <span class="math">~ 50\%</span> on mixed DAGs, lowering sustained GPU die temperatures, mitigating thermal clock throttling, and reducing cloud GPU instance hours required per workload.</li>
+</ul>
+<hr/>
+<h2>6. System Behavioral Models &amp; Semester Execution Schedule</h2>
+<h3>6.1 Closed-Loop Online Adaptation State Machine</h3>
+
+<div class="fig-box">
+  <svg viewBox="0 0 780 155" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Helvetica Neue, Arial, sans-serif">
+    <defs>
+      <marker id="sarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+      </marker>
+    </defs>
+    <rect x="10" y="8" width="760" height="138" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+    <!-- Nominal -->
+    <rect x="295" y="52" width="190" height="48" rx="22" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+    <text x="390" y="74" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">NOMINAL</text>
+    <text x="390" y="89" text-anchor="middle" font-size="9.5" fill="#047857">EWMA Drift &lt; 1.80x</text>
+    <!-- CPU Degraded -->
+    <rect x="35" y="52" width="185" height="48" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="127" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">CPU_DEGRADED</text>
+    <text x="127" y="89" text-anchor="middle" font-size="9.2" fill="#b91c1c">Reroute eligible tasks -&gt; GPU</text>
+    <!-- GPU Degraded -->
+    <rect x="560" y="52" width="185" height="48" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+    <text x="652" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">GPU_DEGRADED</text>
+    <text x="652" y="89" text-anchor="middle" font-size="9.2" fill="#b45309">Steal tasks -&gt; CPU Pool</text>
+    <!-- Transitions -->
+    <path d="M 295 65 L 224 65" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#sarr)"/>
+    <text x="259" y="58" text-anchor="middle" font-size="8.8" fill="#334155">cpu_mult &ge; 1.80</text>
+    <path d="M 220 88 L 291 88" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#sarr)"/>
+    <text x="259" y="102" text-anchor="middle" font-size="8.8" fill="#059669">decay &lt; 1.80</text>
+
+    <path d="M 485 65 L 556 65" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#sarr)"/>
+    <text x="520" y="58" text-anchor="middle" font-size="8.8" fill="#334155">gpu_mult &ge; 1.80</text>
+    <path d="M 560 88 L 489 88" fill="none" stroke="#334155" stroke-width="1.3" marker-end="url(#sarr)"/>
+    <text x="520" y="102" text-anchor="middle" font-size="8.8" fill="#059669">decay &lt; 1.80</text>
+  </svg>
+  <div class="fig-cap">Figure 6.1 — Closed-Loop Online EWMA Contention &amp; Thermal Drift State Machine</div>
+</div>
+
+<h3>6.2 Chronological Project Schedule (15 July 2026 – 28 November 2026)</h3>
+<table><thead><tr><th>Phase</th><th>Dates (2026)</th><th>Key Engineering Deliverables</th><th>Status</th></tr></thead><tbody>
+<tr><td><strong>Phase I: Inception &amp; Survey</strong></td><td>15 July – 05 Aug</td><td>Group 7 formation; literature review of OpenMP, StarPU, HEFT, Roofline; FF-180 registration submission.</td><td>Completed</td></tr>
+<tr><td><strong>Phase II: Midsem Prototype</strong></td><td>06 Aug – 23 Sept</td><td>3-kernel vertical slice, oracle profiler, 7-model latency/accuracy study, Tax Bypass, Roofline heuristic.</td><td>Completed</td></tr>
+<tr><td><strong>Phase III: ERI Midsem Review</strong></td><td><strong>24 September</strong></td><td>Live Midsem demonstration to Prof. Vidula Meshram; formal <strong>SRS v1.0</strong> requirement baseline established.</td><td>Completed</td></tr>
+<tr><td><strong>Phase IV: Kernel &amp; C++ Core</strong></td><td>25 Sept – 31 Oct</td><td>Expansion to 7 HPC/AI kernels + 4 DAG templates, PCIe/VRAM lifetime physics, C++17 tree transpiler (<code>4.9 ns</code>).</td><td>Completed</td></tr>
+<tr><td><strong>Phase V: Concurrent &amp; Adaptive</strong></td><td>01 Nov – 20 Nov</td><td>Multi-worker Dual-Queue EFT runtime, <code>psutil</code>/<code>nvidia-smi</code>/<code>amd-smi</code> telemetry, EWMA closed-loop adaptation.</td><td>Completed</td></tr>
+<tr><td><strong>Phase VI: SDK, App &amp; Validation</strong></td><td>21 Nov – 28 Nov</td><td><code>@schedule_task</code> SDK, 4-stage Vision DAG, native <code>HeteroSched</code> desktop profiler, SRS v2.0 &amp; final verification.</td><td>Completed</td></tr>
+</tbody></table>
+<h3>6.3 Group 7 Responsibility Matrix (FF-180 Rubric #4)</h3>
+<table><thead><tr><th>Member Name &amp; ID</th><th>Assigned Role &amp; SRS Subsystem Ownership</th></tr></thead><tbody>
+<tr><td><strong>Ayush Rajendra Wable</strong> <em>(CS-B)</em></td><td>Lead Systems Architect — C++17/OpenMP Transpiler, Concurrent Dual-Queue EFT Runtime, CUDA/ROCm Backend, Closed-Loop Drift Engine, SDK &amp; Desktop Profiler.</td></tr>
+<tr><td><strong>Atharv Rahul Bacchewar</strong> <em>(CS-B)</em></td><td>Literature Survey, Competitive Benchmarking Analysis (StarPU / OpenMP / Work-Stealing / Ray), and Model Selection Documentation.</td></tr>
+<tr><td><strong>Shivam Sanjay Badgujar</strong> <em>(CS-B)</em></td><td>Cost, Resource Efficiency, Environmental Sustainability, and Safety/Security/Explainability Compliance Specification (FF-180 Sections 6–10).</td></tr>
+<tr><td><strong>Atharva Dyaneshwar Bagade</strong> <em>(CS-B)</em></td><td>Empirical 8-Metric Benchmark Logging, Docker Reproducibility Testing, FF-180 Progress Review 1 &amp; 2 Reports, and Presentation Readiness.</td></tr>
+</tbody></table>
+<hr/>
+<h2>7. Requirements Traceability Matrix (RTM)</h2>
+<table><thead><tr><th>Req ID</th><th>Requirement Summary</th><th>Implementing Module(s)</th><th>Verification Script / Method</th><th>Status</th></tr></thead><tbody>
+<tr><td><code>FR-CHAR-01..04</code></td><td>7 HPC/AI kernels, PCIe H2D/D2H &amp; VRAM lifetime formulas, 4 DAG templates</td><td><code>workloads.py</code></td><td><code>build_dataset.py</code>, <code>runtime_core.py</code></td><td>Verified</td></tr>
+<tr><td><code>FR-EXEC-01..05</code></td><td>Thread-safe LRU cache, warm-up, pinned CUDA/ROCm PCIe timing &amp; Roofline simulator</td><td><code>device_backend.py</code></td><td><code>build_dataset.py</code>, <code>benchmark.py</code></td><td>Verified</td></tr>
+<tr><td><code>FR-PROF-01..03</code></td><td>600-row multi-state sweep, leak-free 5-fold <code>GroupKFold</code>, 7-model Pareto selection</td><td><code>build_dataset.py</code>, <code>train_scheduler.py</code>, <code>compare_models.py</code></td><td><code>results/model_comparison.csv</code> (<code>87.5%</code> acc)</td><td>Verified</td></tr>
+<tr><td><code>FR-SCHED-01..02</code></td><td>Automated Tree-to-C++17 compilation &amp; <span class="math">100.0\%</span> numerical parity check</td><td><code>export_cpp_tree.py</code>, <code>models/fast_tree.cpp</code></td><td><code>results/cpp_hotpath_benchmark.csv</code> (<code>100%</code> parity)</td><td>Verified</td></tr>
+<tr><td><code>FR-SCHED-03..05</code></td><td>Roofline Tax Bypass, confidence gating (<span class="math">0.65</span>), Queue-Aware EFT work stealing</td><td><code>scheduler_engine.py</code>, <code>fallback_heuristic.py</code></td><td><code>runtime_core.py</code>, <code>benchmark.py</code></td><td>Verified</td></tr>
+<tr><td><code>FR-RT-01..03</code></td><td>Concurrent CPU pool + GPU stream DAG execution &amp; Global DAG Oracle evaluation</td><td><code>async_runtime.py</code>, <code>benchmark.py</code></td><td><code>results/benchmark_summary.csv</code> (<code>2.02x</code> vs GPU)</td><td>Verified</td></tr>
+<tr><td><code>FR-ADAPT-01..03</code></td><td>Live <code>psutil</code>/<code>nvidia-smi</code>/<code>amd-smi</code> sensors &amp; EWMA contention self-healing</td><td><code>telemetry_monitor.py</code>, <code>chaos_demo.py</code></td><td><code>results/online_adaptation_summary.csv</code></td><td>Verified</td></tr>
+<tr><td><code>FR-UI-01..03</code></td><td><code>@schedule_task</code> SDK, 4-stage Vision DAG, <code>HeteroSched.app</code> native profiler</td><td><code>scheduler_sdk.py</code>, <code>app.py</code>, <code>desktop_app.py</code></td><td>Automated REST/SSE + <code>HeteroSched.app</code> suite</td><td>Verified</td></tr>
+<tr><td><code>NFR-PERF-01..03</code></td><td><span class="math">≤ 25 ns</span> C++17 core (<code>4.9 ns</code>), <span class="math">≤ 10 µs</span> FFI, #1 concurrent makespan</td><td><code>models/libfast_tree.*</code>, <code>async_runtime.py</code></td><td><code>export_cpp_tree.py</code>, <code>benchmark.py</code></td><td>Verified</td></tr>
+</tbody></table>
+<div class="sig-grid">
+  <div class="sig-box">
+    <strong>Project Group No. 7 (CS-B)</strong><br/>
+    Ayush R. Wable · Atharv R. Bacchewar · Shivam S. Badgujar · Atharva D. Bagade<br/>
+    Dept. of Computer Engineering, VIT Pune
+  </div>
+  <div class="sig-box">
+    <strong>Prof. Vidula Meshram</strong><br/>
+    Internal Project Guide · Engineering Research &amp; Innovation (ERI)<br/>
+    Dept. of Computer Engineering, VIT Pune
+  </div>
+</div>
+</body>
+</html>
