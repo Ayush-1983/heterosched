@@ -169,11 +169,16 @@ def sweep_tasks(include_locality: bool = True) -> Iterator[dict]:
     """Yields all (kind, size, data_on_gpu, is_sink) hardware configurations.
 
     56 (kind, size) pairs x 4 DAG transfer states = 224 distinct configurations.
+    Rotates representative `dependency_depth` across [1..4] orthogonally to
+    `(data_on_gpu, is_sink)` so tree splits learn purely causal PCIe/VRAM physics.
     """
-    states = [(0, 1, 1), (0, 0, 2), (1, 0, 2), (1, 1, 3)] if include_locality else [(0, 1, 1)]
+    states = [(0, 1), (0, 0), (1, 0), (1, 1)] if include_locality else [(0, 1)]
+    step = 0
     for kind in WORKLOAD_KINDS:
         for size in SWEEP_SIZES[kind]:
-            for on_gpu, is_sink, depth in states:
+            for on_gpu, is_sink in states:
+                depth = (step % 4) + 1
+                step += 1
                 yield estimate_features(
                     kind=kind,
                     size=size,

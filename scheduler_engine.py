@@ -421,12 +421,12 @@ class SchedulingEngine:
                 chosen = "CPU"
                 adapted = True
 
-        # 2. Queue-Aware EFT Work Stealing
+        # 2. Queue-Aware EFT Work Stealing (triggers only under genuine queue saturation)
         if not adapted and (cpu_wait_us > 0.0 or gpu_wait_us > 0.0):
-            if chosen == "GPU" and gpu_wait_us > 450.0 and eft_cpu < (eft_gpu * 0.75):
+            if chosen == "GPU" and gpu_wait_us > 800.0 and eft_cpu < (eft_gpu * 0.75):
                 chosen = "CPU"
                 redirected = True
-            elif chosen == "CPU" and cpu_wait_us > 250.0 and eft_gpu < (eft_cpu * 0.80):
+            elif chosen == "CPU" and cpu_wait_us > 1500.0 and eft_gpu < (eft_cpu * 0.70):
                 chosen = "GPU"
                 redirected = True
 

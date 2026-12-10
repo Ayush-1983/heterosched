@@ -16,165 +16,165 @@ extern "C" {
 // Returns: 1 = GPU, 0 = CPU
 int predict_tree(const double* __restrict__ feat, double* __restrict__ out_conf, int* __restrict__ out_rule_id) noexcept {
     if (feat[2] <= 802432.0000000000) { // est_memory_bytes <= 8.024e+05
-        if (feat[1] <= 1597440.0000000000) { // est_flops <= 1.597e+06
-            *out_conf = 1.00000000;
-            *out_rule_id = 2;
-            return 0; // CPU (leaf 2)
-        } else { // est_flops > 1.597e+06
-            if (feat[4] <= 13.1666288376) { // compute_intensity <= 13.17
-                *out_conf = 1.00000000;
-                *out_rule_id = 4;
-                return 1; // GPU (leaf 4)
-            } else { // compute_intensity > 13.17
-                if (feat[4] <= 43.2761917114) { // compute_intensity <= 43.28
+        if (feat[1] <= 548864.0000000000) { // est_flops <= 5.489e+05
+            if (feat[2] <= 36390.0000000000) { // est_memory_bytes <= 3.639e+04
+                if (feat[5] <= 4.5409349203) { // offload_intensity <= 4.541
+                    *out_conf = 0.66666667;
+                    *out_rule_id = 4;
+                    return 0; // CPU (leaf 4)
+                } else { // offload_intensity > 4.541
                     *out_conf = 1.00000000;
-                    *out_rule_id = 6;
-                    return 0; // CPU (leaf 6)
-                } else { // compute_intensity > 43.28
-                    if (feat[7] <= 0.5000000000) { // data_on_gpu <= 0.5
-                        if (feat[3] <= 149504.0000000000) { // pcie_bytes <= 1.495e+05
-                            *out_conf = 0.66666667;
-                            *out_rule_id = 9;
-                            return 1; // GPU (leaf 9)
-                        } else { // pcie_bytes > 1.495e+05
-                            *out_conf = 0.66666667;
-                            *out_rule_id = 10;
-                            return 1; // GPU (leaf 10)
-                        }
-                    } else { // data_on_gpu > 0.5
+                    *out_rule_id = 5;
+                    return 0; // CPU (leaf 5)
+                }
+            } else { // est_memory_bytes > 3.639e+04
+                *out_conf = 1.00000000;
+                *out_rule_id = 6;
+                return 0; // CPU (leaf 6)
+            }
+        } else { // est_flops > 5.489e+05
+            if (feat[0] <= 40960.0000000000) { // task_size <= 4.096e+04
+                if (feat[3] <= 32768.0000000000) { // pcie_bytes <= 3.277e+04
+                    if (feat[4] <= 12.8540334702) { // compute_intensity <= 12.85
                         *out_conf = 1.00000000;
-                        *out_rule_id = 11;
-                        return 1; // GPU (leaf 11)
+                        *out_rule_id = 10;
+                        return 1; // GPU (leaf 10)
+                    } else { // compute_intensity > 12.85
+                        if (feat[0] <= 72.0000000000) { // task_size <= 72
+                            *out_conf = 1.00000000;
+                            *out_rule_id = 12;
+                            return 1; // GPU (leaf 12)
+                        } else { // task_size > 72
+                            *out_conf = 1.00000000;
+                            *out_rule_id = 13;
+                            return 0; // CPU (leaf 13)
+                        }
+                    }
+                } else { // pcie_bytes > 3.277e+04
+                    if (feat[0] <= 72.0000000000) { // task_size <= 72
+                        if (feat[3] <= 173056.0000000000) { // pcie_bytes <= 1.731e+05
+                            *out_conf = 1.00000000;
+                            *out_rule_id = 16;
+                            return 0; // CPU (leaf 16)
+                        } else { // pcie_bytes > 1.731e+05
+                            *out_conf = 0.66666667;
+                            *out_rule_id = 17;
+                            return 1; // GPU (leaf 17)
+                        }
+                    } else { // task_size > 72
+                        *out_conf = 1.00000000;
+                        *out_rule_id = 18;
+                        return 0; // CPU (leaf 18)
                     }
                 }
+            } else { // task_size > 4.096e+04
+                *out_conf = 1.00000000;
+                *out_rule_id = 19;
+                return 1; // GPU (leaf 19)
             }
         }
     } else { // est_memory_bytes > 8.024e+05
-        if (feat[5] <= 3.0624878407) { // offload_intensity <= 3.062
-            if (feat[7] <= 0.5000000000) { // data_on_gpu <= 0.5
-                if (feat[4] <= 0.2019230649) { // compute_intensity <= 0.2019
-                    if (feat[0] <= 3000000.0000000000) { // task_size <= 3e+06
-                        if (feat[0] <= 750000.0000000000) { // task_size <= 7.5e+05
+        if (feat[5] <= 0.2499995679) { // offload_intensity <= 0.25
+            if (feat[3] <= 200000.0000000000) { // pcie_bytes <= 2e+05
+                *out_conf = 1.00000000;
+                *out_rule_id = 22;
+                return 1; // GPU (leaf 22)
+            } else { // pcie_bytes > 2e+05
+                if (feat[0] <= 3000000.0000000000) { // task_size <= 3e+06
+                    if (feat[7] <= 0.5000000000) { // data_on_gpu <= 0.5
+                        *out_conf = 1.00000000;
+                        *out_rule_id = 25;
+                        return 0; // CPU (leaf 25)
+                    } else { // data_on_gpu > 0.5
+                        if (feat[3] <= 3000000.0000000000) { // pcie_bytes <= 3e+06
                             *out_conf = 1.00000000;
-                            *out_rule_id = 17;
-                            return 0; // CPU (leaf 17)
-                        } else { // task_size > 7.5e+05
-                            if (feat[3] <= 10000000.0000000000) { // pcie_bytes <= 1e+07
-                                *out_conf = 1.00000000;
-                                *out_rule_id = 19;
-                                return 0; // CPU (leaf 19)
-                            } else { // pcie_bytes > 1e+07
-                                *out_conf = 0.66666667;
-                                *out_rule_id = 20;
-                                return 0; // CPU (leaf 20)
-                            }
-                        }
-                    } else { // task_size > 3e+06
-                        if (feat[1] <= 2500000.0000000000) { // est_flops <= 2.5e+06
-                            if (feat[6] <= 1.5000000000) { // dependency_depth <= 1.5
-                                *out_conf = 0.66666667;
-                                *out_rule_id = 23;
-                                return 0; // CPU (leaf 23)
-                            } else { // dependency_depth > 1.5
-                                *out_conf = 0.66666667;
-                                *out_rule_id = 24;
-                                return 1; // GPU (leaf 24)
-                            }
-                        } else { // est_flops > 2.5e+06
-                            if (feat[3] <= 70000000.0000000000) { // pcie_bytes <= 7e+07
-                                *out_conf = 0.66666667;
-                                *out_rule_id = 26;
-                                return 0; // CPU (leaf 26)
-                            } else { // pcie_bytes > 7e+07
-                                *out_conf = 0.83333333;
-                                *out_rule_id = 27;
-                                return 0; // CPU (leaf 27)
-                            }
+                            *out_rule_id = 27;
+                            return 0; // CPU (leaf 27)
+                        } else { // pcie_bytes > 3e+06
+                            *out_conf = 0.66666667;
+                            *out_rule_id = 28;
+                            return 0; // CPU (leaf 28)
                         }
                     }
-                } else { // compute_intensity > 0.2019
-                    if (feat[4] <= 0.3749994934) { // compute_intensity <= 0.375
-                        if (feat[5] <= 0.2499998361) { // offload_intensity <= 0.25
-                            *out_conf = 0.66666667;
-                            *out_rule_id = 30;
-                            return 1; // GPU (leaf 30)
-                        } else { // offload_intensity > 0.25
+                } else { // task_size > 3e+06
+                    if (feat[7] <= 0.5000000000) { // data_on_gpu <= 0.5
+                        if (feat[5] <= 0.1041666679) { // offload_intensity <= 0.1042
+                            if (feat[3] <= 30000000.0000000000) { // pcie_bytes <= 3e+07
+                                *out_conf = 0.66666667;
+                                *out_rule_id = 32;
+                                return 1; // GPU (leaf 32)
+                            } else { // pcie_bytes > 3e+07
+                                *out_conf = 0.60000000;
+                                *out_rule_id = 33;
+                                return 0; // CPU (leaf 33)
+                            }
+                        } else { // offload_intensity > 0.1042
                             *out_conf = 1.00000000;
-                            *out_rule_id = 31;
-                            return 1; // GPU (leaf 31)
-                        }
-                    } else { // compute_intensity > 0.375
-                        if (feat[3] <= 40000002.0000000000) { // pcie_bytes <= 4e+07
-                            *out_conf = 1.00000000;
-                            *out_rule_id = 33;
-                            return 0; // CPU (leaf 33)
-                        } else { // pcie_bytes > 4e+07
-                            *out_conf = 0.66666667;
                             *out_rule_id = 34;
                             return 0; // CPU (leaf 34)
                         }
+                    } else { // data_on_gpu > 0.5
+                        *out_conf = 1.00000000;
+                        *out_rule_id = 35;
+                        return 1; // GPU (leaf 35)
                     }
-                }
-            } else { // data_on_gpu > 0.5
-                if (feat[0] <= 300000.0000000000) { // task_size <= 3e+05
-                    *out_conf = 1.00000000;
-                    *out_rule_id = 36;
-                    return 0; // CPU (leaf 36)
-                } else { // task_size > 3e+05
-                    *out_conf = 1.00000000;
-                    *out_rule_id = 37;
-                    return 1; // GPU (leaf 37)
                 }
             }
-        } else { // offload_intensity > 3.062
-            if (feat[1] <= 130000.0000000000) { // est_flops <= 1.3e+05
-                *out_conf = 1.00000000;
-                *out_rule_id = 39;
-                return 0; // CPU (leaf 39)
-            } else { // est_flops > 1.3e+05
-                if (feat[2] <= 1884738.0000000000) { // est_memory_bytes <= 1.885e+06
-                    if (feat[3] <= 992256.0000000000) { // pcie_bytes <= 9.923e+05
-                        if (feat[5] <= 27.4501516819) { // offload_intensity <= 27.45
-                            if (feat[3] <= 30000.0000000000) { // pcie_bytes <= 3e+04
-                                *out_conf = 0.66666667;
-                                *out_rule_id = 44;
-                                return 0; // CPU (leaf 44)
-                            } else { // pcie_bytes > 3e+04
-                                *out_conf = 1.00000000;
-                                *out_rule_id = 45;
-                                return 1; // GPU (leaf 45)
-                            }
-                        } else { // offload_intensity > 27.45
-                            *out_conf = 1.00000000;
-                            *out_rule_id = 46;
-                            return 1; // GPU (leaf 46)
-                        }
-                    } else { // pcie_bytes > 9.923e+05
+        } else { // offload_intensity > 0.25
+            if (feat[5] <= 3.0624878407) { // offload_intensity <= 3.062
+                if (feat[4] <= 0.3749994934) { // compute_intensity <= 0.375
+                    *out_conf = 1.00000000;
+                    *out_rule_id = 38;
+                    return 1; // GPU (leaf 38)
+                } else { // compute_intensity > 0.375
+                    if (feat[3] <= 40000002.0000000000) { // pcie_bytes <= 4e+07
                         *out_conf = 1.00000000;
-                        *out_rule_id = 47;
-                        return 0; // CPU (leaf 47)
+                        *out_rule_id = 40;
+                        return 0; // CPU (leaf 40)
+                    } else { // pcie_bytes > 4e+07
+                        *out_conf = 0.66666667;
+                        *out_rule_id = 41;
+                        return 0; // CPU (leaf 41)
                     }
-                } else { // est_memory_bytes > 1.885e+06
-                    if (feat[6] <= 1.5000000000) { // dependency_depth <= 1.5
-                        if (feat[2] <= 3154944.0000000000) { // est_memory_bytes <= 3.155e+06
-                            if (feat[0] <= 131328.0000000000) { // task_size <= 1.313e+05
+                }
+            } else { // offload_intensity > 3.062
+                if (feat[1] <= 130000.0000000000) { // est_flops <= 1.3e+05
+                    *out_conf = 1.00000000;
+                    *out_rule_id = 43;
+                    return 0; // CPU (leaf 43)
+                } else { // est_flops > 1.3e+05
+                    if (feat[2] <= 1884738.0000000000) { // est_memory_bytes <= 1.885e+06
+                        if (feat[3] <= 992256.0000000000) { // pcie_bytes <= 9.923e+05
+                            if (feat[5] <= 27.4501516819) { // offload_intensity <= 27.45
                                 *out_conf = 0.66666667;
-                                *out_rule_id = 51;
-                                return 0; // CPU (leaf 51)
-                            } else { // task_size > 1.313e+05
+                                *out_rule_id = 47;
+                                return 1; // GPU (leaf 47)
+                            } else { // offload_intensity > 27.45
                                 *out_conf = 1.00000000;
+                                *out_rule_id = 48;
+                                return 1; // GPU (leaf 48)
+                            }
+                        } else { // pcie_bytes > 9.923e+05
+                            *out_conf = 1.00000000;
+                            *out_rule_id = 49;
+                            return 0; // CPU (leaf 49)
+                        }
+                    } else { // est_memory_bytes > 1.885e+06
+                        if (feat[6] <= 1.5000000000) { // dependency_depth <= 1.5
+                            if (feat[2] <= 3154944.0000000000) { // est_memory_bytes <= 3.155e+06
+                                *out_conf = 0.83333333;
                                 *out_rule_id = 52;
                                 return 1; // GPU (leaf 52)
+                            } else { // est_memory_bytes > 3.155e+06
+                                *out_conf = 1.00000000;
+                                *out_rule_id = 53;
+                                return 1; // GPU (leaf 53)
                             }
-                        } else { // est_memory_bytes > 3.155e+06
+                        } else { // dependency_depth > 1.5
                             *out_conf = 1.00000000;
-                            *out_rule_id = 53;
-                            return 1; // GPU (leaf 53)
+                            *out_rule_id = 54;
+                            return 1; // GPU (leaf 54)
                         }
-                    } else { // dependency_depth > 1.5
-                        *out_conf = 1.00000000;
-                        *out_rule_id = 54;
-                        return 1; // GPU (leaf 54)
                     }
                 }
             }
