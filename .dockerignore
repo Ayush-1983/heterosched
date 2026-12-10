@@ -1,0 +1,10 @@
+.git
+__pycache__
+*.pyc
+data_mnist
+HeteroSched.app
+models/*.dylib
+models/*.so
+backups
+logs
+.DS_Store

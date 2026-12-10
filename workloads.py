@@ -1,22 +1,21 @@
 """
-Task/workload generation, analytical feature extraction, and DAG (Task Graph)
-construction for the AI-driven CPU-GPU runtime scheduler (FF-180 Section 5.2).
+Task/workload generation, security bounds validation, analytical feature
+extraction, and DAG (Task Graph) construction (FF-180 Section 5.2 / 8 / 13).
 
-Seven representative HPC & AI workload kernels spanning compute-bound,
-transitional, irregular-memory, and bandwidth-bound regimes:
+Eight representative HPC, Graph & AI workload kernels spanning compute-bound,
+transitional, irregular-graph pointer-chasing, and bandwidth-bound regimes:
 
-  1. matmul      : Dense GEMM O(N^3) FLOPs, O(N^2) memory (high arithmetic intensity)
-  2. conv2d      : 2D Convolution (B=4, Cin=16, Cout=32, K=3x3), classic AI layer
-  3. fft         : 1D Fast Fourier Transform O(N log N), spectral/signal workload
-  4. spmv        : CSR Sparse Matrix-Vector multiply, irregular indirect memory access
-  5. reduction   : L2 dot-product reduction (2N FLOPs, 4-byte scalar output)
-  6. vector_add  : Elementwise SAXPY/addition (memory-wall & PCIe stress test)
-  7. memcopy     : Pure buffer movement (0 FLOPs, pure bandwidth + transfer baseline)
+  1. matmul         : Dense GEMM O(N^3) FLOPs, O(N^2) memory (compute-bound)
+  2. conv2d         : 2D Convolution (B=4, Cin=16, Cout=32, K=3x3), deep learning
+  3. fft            : 1D Fast Fourier Transform O(N log N), spectral signal workload
+  4. spmv           : CSR Sparse Matrix-Vector multiply, sparse linear algebra
+  5. graph_pagerank : Irregular scale-free Graph PageRank step (random neighbor gather)
+  6. reduction      : L2 dot-product reduction (2N FLOPs, 4-byte scalar output)
+  7. vector_add     : Elementwise SAXPY/addition (memory-wall & PCIe stress test)
+  8. memcopy        : Pure buffer movement (0 FLOPs, pure bandwidth baseline)
 
-Accurately models heterogeneous tensor lifetimes in Task Graphs (DAGs):
-  - `data_on_gpu` (0/1): whether upstream inputs already reside in GPU VRAM (skips H2D)
-  - `is_sink`     (0/1): whether output must return to Host RAM immediately (pays D2H)
-                         vs remaining on device for downstream DAG consumers (skips D2H)
+Implements Section 8 Security Validation (`validate_task_input`) to reject
+malformed, non-finite, negative, or resource-exhaustion task descriptors.
 """
 
 import math
@@ -28,6 +27,7 @@ WORKLOAD_KINDS = [
     "conv2d",
     "fft",
     "spmv",
+    "graph_pagerank",
     "reduction",
     "vector_add",
     "memcopy",
@@ -38,16 +38,46 @@ CONV_CIN = 16
 CONV_COUT = 32
 CONV_K = 3
 SPMV_NNZ_PER_ROW = 16
+GRAPH_AVG_DEGREE = 12
+
+# Section 8 Security: strict upper-bound caps preventing OOM / overflow DoS
+MAX_SAFE_SIZE = {
+    "matmul": 8_192,
+    "conv2d": 1_024,
+    "fft": 33_554_432,
+    "spmv": 2_000_000,
+    "graph_pagerank": 2_000_000,
+    "reduction": 100_000_000,
+    "vector_add": 100_000_000,
+    "memcopy": 100_000_000,
+}
 
 SWEEP_SIZES = {
     "matmul": [32, 64, 128, 256, 384, 512, 768, 1024, 1536],
     "conv2d": [16, 32, 64, 96, 128, 192, 256],
     "fft": [4_096, 16_384, 65_536, 262_144, 1_048_576, 4_194_304],
     "spmv": [1_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000],
+    "graph_pagerank": [2_000, 10_000, 25_000, 50_000, 100_000, 250_000],
     "reduction": [10_000, 50_000, 100_000, 500_000, 1_000_000, 5_000_000, 10_000_000],
     "vector_add": [10_000, 50_000, 100_000, 500_000, 1_000_000, 5_000_000, 10_000_000],
     "memcopy": [10_000, 50_000, 100_000, 500_000, 1_000_000, 5_000_000, 10_000_000],
 }
+
+
+def validate_task_input(kind: str, size: int, dependency_depth: int = 1) -> None:
+    """FF-180 Section 8 Security: Validates workload descriptors against malformed
+    or potentially malicious inputs before feature extraction or kernel dispatch."""
+    if not isinstance(kind, str) or kind not in MAX_SAFE_SIZE:
+        raise ValueError(f"Invalid or unsupported workload kind: {kind!r}")
+    if isinstance(size, bool) or not isinstance(size, int):
+        raise ValueError(f"Task size must be an integer, got {type(size).__name__}")
+    max_sz = MAX_SAFE_SIZE[kind]
+    if size < 1 or size > max_sz:
+        raise ValueError(f"Task size {size} out of safe bounds [1, {max_sz}] for {kind}")
+    if isinstance(dependency_depth, bool) or not isinstance(dependency_depth, int):
+        raise ValueError("dependency_depth must be an integer")
+    if dependency_depth < 1 or dependency_depth > 1024:
+        raise ValueError(f"dependency_depth {dependency_depth} out of safe bounds [1, 1024]")
 
 
 def estimate_features(
@@ -57,7 +87,11 @@ def estimate_features(
     data_on_gpu: int = 0,
     is_sink: int = 1,
 ) -> dict:
-    """O(1) pre-execution analytical characterization of a task."""
+    """O(1) pre-execution analytical characterization of a validated task."""
+    size = int(size)
+    dependency_depth = int(dependency_depth)
+    validate_task_input(kind, size, dependency_depth)
+
     data_on_gpu = 1 if data_on_gpu else 0
     is_sink = 1 if is_sink else 0
 
@@ -82,6 +116,14 @@ def estimate_features(
         nnz = size * nnz_row
         flops = 2 * nnz
         h2d_bytes = (nnz * 4) + (nnz * 8) + ((size + 1) * 8) + (size * 4)
+        d2h_bytes = size * 4
+    elif kind == "graph_pagerank":
+        deg = min(GRAPH_AVG_DEGREE, size)
+        edges = size * deg
+        # Irregular neighbor rank gather + edge accumulate + damping update (0.85*s + 0.15/V)
+        flops = 2 * edges + 2 * size
+        # Edge source index list (int64) + current vertex rank vector (fp32)
+        h2d_bytes = (edges * 8) + (size * 4)
         d2h_bytes = size * 4
     elif kind == "reduction":
         flops = 2 * size
@@ -126,11 +168,8 @@ def estimate_features(
 def sweep_tasks(include_locality: bool = True) -> Iterator[dict]:
     """Yields all (kind, size, data_on_gpu, is_sink) hardware configurations.
 
-    Decouples `dependency_depth` from `data_on_gpu` so ML models learn causal
-    physical locality rather than spurious depth correlations.
-    50 (kind, size) pairs x 4 DAG transfer states = 200 distinct configurations.
+    56 (kind, size) pairs x 4 DAG transfer states = 224 distinct configurations.
     """
-    # (data_on_gpu, is_sink, representative_depth)
     states = [(0, 1, 1), (0, 0, 2), (1, 0, 2), (1, 1, 3)] if include_locality else [(0, 1, 1)]
     for kind in WORKLOAD_KINDS:
         for size in SWEEP_SIZES[kind]:
@@ -145,7 +184,6 @@ def sweep_tasks(include_locality: bool = True) -> Iterator[dict]:
 
 
 def random_task(rng: Optional[random.Random] = None) -> dict:
-    """Generates a single standalone task (compatible with original API)."""
     rng = rng or random
     kind = rng.choice(WORKLOAD_KINDS)
     size = rng.choice(SWEEP_SIZES[kind])
@@ -159,7 +197,13 @@ def random_task(rng: Optional[random.Random] = None) -> dict:
     return task
 
 
-DAG_TEMPLATES = ["vision_pipeline", "transformer_block", "scientific_pde", "diamond_fusion"]
+DAG_TEMPLATES = [
+    "vision_pipeline",
+    "transformer_block",
+    "scientific_pde",
+    "irregular_graph",
+    "diamond_fusion",
+]
 
 
 def generate_dag(
@@ -198,6 +242,16 @@ def generate_dag(
             ("spmv", grid_n, [], 1, 0),
             ("vector_add", vec_n, [0], 2, 0),
             ("reduction", vec_n, [1], 3, 1),
+        ]
+    elif template == "irregular_graph":
+        # FF-180 Section 13 Irregular Graph Analytics DAG:
+        # 2x Iterative PageRank Frontier Sweeps -> Damping Shift -> L2 Convergence Norm
+        v_n = [10_000, 50_000, 250_000][scale_idx]
+        spec = [
+            ("graph_pagerank", v_n, [], 1, 0),
+            ("graph_pagerank", v_n, [0], 2, 0),
+            ("vector_add", v_n, [1], 3, 0),
+            ("reduction", v_n, [2], 4, 1),
         ]
     elif template == "diamond_fusion":
         dim = [128, 384, 768][scale_idx]
@@ -239,7 +293,6 @@ def generate_mixed_stream(
     seed: Optional[int] = None,
     dag_probability: float = 0.6,
 ) -> List[dict]:
-    """Generates a realistic heterogeneous stream of multi-stage DAGs and standalone tasks."""
     rng = random.Random(seed)
     stream: List[dict] = []
     next_tid = 1

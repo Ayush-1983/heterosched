@@ -423,10 +423,10 @@ class SchedulingEngine:
 
         # 2. Queue-Aware EFT Work Stealing
         if not adapted and (cpu_wait_us > 0.0 or gpu_wait_us > 0.0):
-            if chosen == "GPU" and gpu_wait_us > 120.0 and eft_cpu < (eft_gpu * 0.85):
+            if chosen == "GPU" and gpu_wait_us > 450.0 and eft_cpu < (eft_gpu * 0.75):
                 chosen = "CPU"
                 redirected = True
-            elif chosen == "CPU" and cpu_wait_us > 200.0 and eft_gpu < (eft_cpu * 0.85):
+            elif chosen == "CPU" and cpu_wait_us > 250.0 and eft_gpu < (eft_cpu * 0.80):
                 chosen = "GPU"
                 redirected = True
 
@@ -464,6 +464,8 @@ class SchedulingEngine:
             return base_us * 12.0
         if kind == "fft":
             return base_us * 6.0
+        if kind == "graph_pagerank":
+            return base_us * 3.2
         if kind == "spmv":
             return base_us * 2.5
         return max(base_us * 1.5, 15.0)

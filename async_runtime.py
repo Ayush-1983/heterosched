@@ -306,6 +306,7 @@ def plot_gantt_timeline(
         "conv2d": "#1f77b4",
         "fft": "#9467bd",
         "spmv": "#ff7f0e",
+        "graph_pagerank": "#8c564b",
         "reduction": "#17becf",
         "vector_add": "#e377c2",
         "memcopy": "#7f7f7f",

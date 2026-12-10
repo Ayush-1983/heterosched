@@ -8,12 +8,14 @@ An end-to-end heterogeneous CPU–GPU task & DAG runtime scheduler featuring a *
 
 | File | FF-180 Layer / Component | Key Engineering Capabilities |
 |---|---|---|
-| `workloads.py` | Layer 1 & 2 — Task & DAG Characterization | 7 real HPC/AI kernels (`matmul`, `conv2d`, `fft`, `spmv`, `reduction`, `vector_add`, `memcopy`) + 4 multi-stage DAG templates with `data_on_gpu` & `is_sink` tensor lifetimes |
-| `device_backend.py` | Layer 5 & 6 — CPU & GPU Execution Domains | Thread-safe pre-allocated LRU input buffers, GPU warm-up, explicit pinned PCIe H2D/D2H transfers (PyTorch ROCm/HIP & CUDA), plus calibrated RX 9070 XT Roofline+PCIe physics fallback |
-| `build_dataset.py` | Stage 4 — Hardware Profiling | Sweeps 200 `(kernel, size, data_on_gpu, is_sink)` configurations × 3 trials = 600 observations |
+| `workloads.py` | Layer 1 & 2 — Task, Graph & DAG Characterization | 8 HPC/Graph/AI kernels (`matmul`, `conv2d`, `fft`, `spmv`, `graph_pagerank`, `reduction`, `vector_add`, `memcopy`), 5 DAG templates, and Section 8 input security bounds validation |
+| `device_backend.py` | Layer 5 & 6 — CPU & GPU Execution Domains | Thread-safe pre-allocated LRU input buffers, GPU warm-up, explicit pinned PCIe H2D/D2H transfers (PyTorch CUDA & ROCm/HIP), plus calibrated Roofline+PCIe physics fallback |
+| `build_dataset.py` | Stage 4 — Hardware Profiling | Sweeps 224 `(kernel, size, data_on_gpu, is_sink)` configurations × 3 trials = 672 observations |
 | `train_scheduler.py` | Layer 3 — Learning Policy Model | Leak-free 5-fold `GroupKFold` validation across unseen configurations + Explainable rule export |
 | `compare_models.py` | Section 6 / 9 — Pareto Model Selection | Evaluates 7 classifiers on unseen-config accuracy, F1, single-decision latency, and Scheduling Tax |
-| `export_cpp_tree.py` | Hot-Path Native C++17 Compiler | Transpiles trained `DecisionTreeClassifier` to zero-allocation C++17 (`models/fast_tree.cpp` → `libfast_tree.{so,dylib}`), cutting hot-path latency from ~95 µs to **~4.9 ns** (`19,400×` faster) with **100% parity** |
+| `export_cpp_tree.py` | Hot-Path Native C++17 + OpenMP Compiler | Transpiles trained `DecisionTreeClassifier` to zero-allocation C++17 + `#pragma omp parallel for` (`models/fast_tree.cpp` → `libfast_tree.{so,dylib}`), cutting hot-path latency to **~4.9 ns** with **100% parity** |
+| `benchmark.py` | Stage 6 / Section 13 — 8-Metric Evaluation | Compares against **Static, Dynamic, Guided, Classical Work-Stealing**, `Always-GPU`, and `Always-CPU` across all **8 Section 13 parameters** (Makespan, Throughput, CPU/GPU Util, P95/P99 Tail Latency, Overhead, Task Distribution, Resource Efficiency) |
+| `Dockerfile` | Section 5.9 / 12 — Reproducibility | Reproducible Linux C++17 + OpenMP + Python runtime container (`docker build -t heterosched:2.0 .`) |
 | `fallback_heuristic.py` | Layer 3 / Section 8 — Safety Fallback | Locality-Aware Offload Roofline Heuristic (Ryzen 5 7600X vs. Radeon RX 9070 XT ridge points) |
 | `scheduler_engine.py` | Layer 3 — AI Scheduling Engine | C++17 `ctypes` binding, Roofline Scheduling Tax Bypass, Queue-Aware EFT load balancing, and EWMA Closed-Loop Drift Adaptation |
 | `async_runtime.py` | Layer 4 — Concurrent Runtime Core | Multi-worker CPU thread pool + serialized GPU stream executing DAGs concurrently + Gantt timeline plotter |

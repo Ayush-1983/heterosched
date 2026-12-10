@@ -36,7 +36,15 @@ except ImportError:
     _TORCH_IMPORTED = False
     _CUDA_OK = False
 
-from workloads import CONV_BATCH, CONV_CIN, CONV_COUT, CONV_K, SPMV_NNZ_PER_ROW, estimate_features
+from workloads import (
+    CONV_BATCH,
+    CONV_CIN,
+    CONV_COUT,
+    CONV_K,
+    GRAPH_AVG_DEGREE,
+    SPMV_NNZ_PER_ROW,
+    estimate_features,
+)
 
 _ENV_MODE = os.environ.get("SCHEDULER_GPU_MODE", "auto").lower()
 if _ENV_MODE == "simulated":
@@ -128,6 +136,12 @@ def _get_cpu_inputs(kind: str, size: int) -> tuple:
             val = (mat, torch.from_numpy(vec))
         else:
             val = (crow, cols, vals, vec)
+    elif kind == "graph_pagerank":
+        deg = min(GRAPH_AVG_DEGREE, size)
+        # Power-law skewed irregular neighbor indices exercise realistic cache/TLB misses
+        src_idx = (rng.pareto(1.5, size=(size, deg)).astype(np.int64)) % size
+        ranks = np.full(size, 1.0 / max(size, 1), dtype=np.float32)
+        val = (src_idx, ranks)
     elif kind == "reduction":
         val = (rng.standard_normal(size, dtype=np.float32),)
     elif kind == "vector_add":
@@ -192,6 +206,15 @@ def _get_gpu_real_inputs(kind: str, size: int, on_gpu: bool) -> tuple:
                 _safe_pin(torch.from_numpy(vals)),
                 _safe_pin(torch.from_numpy(vec)),
             )
+    elif kind == "graph_pagerank":
+        deg = min(GRAPH_AVG_DEGREE, size)
+        rng_np = np.random.default_rng(42)
+        src_np = (rng_np.pareto(1.5, size=(size, deg)).astype(np.int64)) % size
+        ranks_np = np.full(size, 1.0 / max(size, 1), dtype=np.float32)
+        if on_gpu:
+            val = (torch.from_numpy(src_np).to("cuda"), torch.from_numpy(ranks_np).to("cuda"))
+        else:
+            val = (_safe_pin(torch.from_numpy(src_np)), _safe_pin(torch.from_numpy(ranks_np)))
     elif kind == "reduction":
         val = (_mk((size,)),)
     elif kind == "vector_add":
@@ -218,6 +241,7 @@ def warmup_devices() -> None:
         "conv2d": 16,
         "fft": 4096,
         "spmv": 1000,
+        "graph_pagerank": 2000,
         "reduction": 10000,
         "vector_add": 10000,
         "memcopy": 10000,
@@ -255,6 +279,9 @@ def _run_cpu_kernel(kind: str, size: int) -> float:
         else:
             _, _, vals, _ = inputs
             _ = vals.sum()
+    elif kind == "graph_pagerank":
+        src_idx, ranks = inputs
+        _ = np.float32(0.85) * ranks[src_idx].sum(axis=1) + np.float32(0.15 / max(size, 1))
     elif kind == "reduction":
         (a,) = inputs
         _ = float(np.dot(a, a))
@@ -337,6 +364,15 @@ def _run_gpu_real(
         if return_to_host:
             _ = out.to("cpu")
 
+    elif kind == "graph_pagerank":
+        src_t, ranks_t = inputs
+        if not data_on_gpu:
+            src_t = src_t.to(device, non_blocking=True)
+            ranks_t = ranks_t.to(device, non_blocking=True)
+        out = 0.85 * ranks_t[src_t].sum(dim=1) + (0.15 / max(size, 1))
+        if return_to_host:
+            _ = out.to("cpu")
+
     elif kind == "reduction":
         (a,) = inputs
         if not data_on_gpu:
@@ -376,13 +412,14 @@ _PCIE_DMA_LATENCY_S = 15.0e-6
 _HIP_LAUNCH_OVERHEAD_S = 65.0e-6
 
 _KERNEL_PROFILE = {
-    "matmul":     (0.75, 0.75, 1.5e8),
-    "conv2d":     (0.65, 0.70, 1.2e8),
-    "fft":        (0.35, 0.65, 2.0e6),
-    "spmv":       (0.15, 0.35, 4.0e6),
-    "reduction":  (0.50, 0.78, 2.0e6),
-    "vector_add": (0.50, 0.80, 2.0e6),
-    "memcopy":    (1.00, 0.85, 2.0e6),
+    "matmul":         (0.75, 0.75, 1.5e8),
+    "conv2d":         (0.65, 0.70, 1.2e8),
+    "fft":            (0.35, 0.65, 2.0e6),
+    "spmv":           (0.15, 0.35, 4.0e6),
+    "graph_pagerank": (0.12, 0.28, 5.0e6),
+    "reduction":      (0.50, 0.78, 2.0e6),
+    "vector_add":     (0.50, 0.80, 2.0e6),
+    "memcopy":        (1.00, 0.85, 2.0e6),
 }
 
 

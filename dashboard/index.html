@@ -806,6 +806,7 @@
               <div class="field-label"><span>Stream Profile</span></div>
               <select id="sel-preset">
                 <option value="mixed_datacenter">Mixed DAG + Kernels</option>
+                <option value="irregular_graph">Irregular Graph (PageRank)</option>
                 <option value="transformer_burst">Transformer Attention</option>
                 <option value="vision_batch">Vision Conv2D + FFT</option>
                 <option value="scientific_hpc">Sparse SpMV + PDE</option>
@@ -1837,10 +1838,11 @@ function renderRaceResults(contenders) {
   document.getElementById("race-bars-host").innerHTML = contenders.map((c, idx) => {
     const w = Math.max(4, (c.makespan_ms / maxMs) * 100);
     const col = idx === 0 ? "#10b981" : (c.strategy.includes("GPU") ? "#3b82f6" : "#52525b");
+    const extra = c.p99_latency_ms ? ` · P99: ${Number(c.p99_latency_ms).toFixed(2)}ms · ${c.throughput_tps} tasks/s` : ` (${c.speedup_vs_gpu}x vs GPU)`;
     return `<div class="bar-table-row">
       <div class="bar-row-hdr">
         <span style="color:${idx===0?'var(--fg-primary)':'var(--fg-secondary)'};font-weight:${idx===0?600:400}">#${idx+1}  ${c.strategy}</span>
-        <span><strong style="color:var(--fg-primary)">${Number(c.makespan_ms).toFixed(2)} ms</strong>  (${c.speedup_vs_gpu}x vs GPU · ${c.speedup_vs_cpu}x vs CPU)</span>
+        <span><strong style="color:var(--fg-primary)">${Number(c.makespan_ms).toFixed(2)} ms</strong>${extra}</span>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col}"></div></div>
     </div>`;

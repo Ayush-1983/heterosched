@@ -415,6 +415,11 @@ def main():
             "SRS_v1.0_Midsem_Print_Ready.html",
             "SRS v1.0 Midsem — HeteroSched (24 Sept 2026)",
         ),
+        (
+            "FF180_Progress_Review_1_and_2.md",
+            "FF180_Progress_Review_1_and_2.html",
+            "Form FF-180 Progress Review 1 & 2 — Group 7",
+        ),
     ]
     for md_name, html_name, title in pairs:
         md_path = os.path.join(DOCS_DIR, md_name)

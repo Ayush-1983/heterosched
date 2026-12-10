@@ -99,6 +99,9 @@ def extract_tree_cpp_and_rules(clf, feature_names: list[str]) -> tuple[str, dict
 #include <cmath>
 #include <cstdint>
 #include <thread>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 extern "C" {{
 
@@ -132,6 +135,50 @@ int roofline_fallback_cpp(const double* __restrict__ feat, double d2h_bytes) noe
         return 1;
     }}
     return 0;
+}}
+
+// Forward declaration for OpenMP batch dispatcher
+int decide_full_hotpath(
+    const double* __restrict__ feat,
+    double h2d_bytes,
+    double d2h_bytes,
+    double overhead_thresh_us,
+    double conf_thresh,
+    double* __restrict__ out_conf,
+    int* __restrict__ out_bypassed,
+    int* __restrict__ out_fallback,
+    int* __restrict__ out_rule_id,
+    double* __restrict__ out_est_cpu_us
+) noexcept;
+
+// OpenMP-parallelized batch DAG policy evaluation (FF-180 Section 5.9 / 12)
+void decide_batch_openmp(
+    const double* __restrict__ batch_feat,
+    const double* __restrict__ h2d_arr,
+    const double* __restrict__ d2h_arr,
+    int n_tasks,
+    int n_features,
+    double overhead_thresh_us,
+    double conf_thresh,
+    int* __restrict__ out_devices,
+    double* __restrict__ out_confs,
+    int* __restrict__ out_rule_ids
+) noexcept {{
+    #ifdef _OPENMP
+    #pragma omp parallel for schedule(static) if(n_tasks >= 16)
+    #endif
+    for (int i = 0; i < n_tasks; ++i) {{
+        double conf = 0.0, est_cpu = 0.0;
+        int byp = 0, fb = 0, rid = 0;
+        const double* row = batch_feat + (i * n_features);
+        out_devices[i] = decide_full_hotpath(
+            row, h2d_arr[i], d2h_arr[i],
+            overhead_thresh_us, conf_thresh,
+            &conf, &byp, &fb, &rid, &est_cpu
+        );
+        out_confs[i] = conf;
+        out_rule_ids[i] = rid;
+    }}
 }}
 
 // Full Self-Aware Hot Path: Roofline Tax Bypass + Decision Tree + Confidence Fallback
@@ -229,16 +276,14 @@ def compile_shared_library(cpp_path: str, out_lib_path: str) -> str:
     if not compiler:
         raise RuntimeError("No C++ compiler (clang++ or g++) found in PATH.")
 
-    cmd = [
-        compiler,
-        "-O3",
-        "-std=c++17",
-        "-shared",
-        "-fPIC",
-        cpp_path,
-        "-o",
-        out_lib_path,
-    ]
+    base_cmd = [compiler, "-O3", "-std=c++17", "-shared", "-fPIC"]
+    # Try enabling OpenMP (-fopenmp on Linux GCC/LLVM) with seamless fallback on macOS
+    omp_cmd = base_cmd + ["-fopenmp", cpp_path, "-o", out_lib_path]
+    res = subprocess.run(omp_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if res.returncode == 0:
+        return f"{compiler} (-fopenmp)"
+
+    cmd = base_cmd + [cpp_path, "-o", out_lib_path]
     subprocess.run(cmd, check=True)
     return compiler
 

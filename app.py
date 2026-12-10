@@ -52,6 +52,7 @@ from workloads import (
     estimate_features,
     generate_dag,
     generate_mixed_stream,
+    validate_task_input,
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -173,15 +174,30 @@ class MissionControlState:
             out = []
             for idx, item in enumerate(custom_tasks[:120], start=1):
                 kind = str(item.get("kind", "matmul")).strip()
-                if kind not in WORKLOAD_KINDS:
-                    kind = "matmul"
-                size = max(16, int(item.get("size", SWEEP_SIZES[kind][len(SWEEP_SIZES[kind]) // 2])))
-                depth = max(1, int(item.get("dependency_depth", 1)))
+                size = int(item.get("size", 1024))
+                depth = int(item.get("dependency_depth", 1))
+                # FF-180 Section 8 Security: strict bounds validation on external inputs
+                validate_task_input(kind, size, depth)
                 t = estimate_features(kind, size, dependency_depth=depth, data_on_gpu=0, is_sink=1)
                 t.update({"task_id": idx, "dag_id": 0, "dag_type": "custom_upload", "parents": []})
                 out.append(t)
             if out:
                 return out
+
+        if preset == "irregular_graph":
+            stream, tid, did = [], 1, 1
+            while len(stream) + 4 <= n_tasks:
+                nodes = generate_dag("irregular_graph", rng.choice(["small", "medium", "large"]), tid, did, rng)
+                stream.extend(nodes)
+                tid += len(nodes)
+                did += 1
+            while len(stream) < n_tasks:
+                k = rng.choice(["graph_pagerank", "spmv"])
+                t = estimate_features(k, rng.choice(SWEEP_SIZES[k]), 1, 0, 1)
+                t.update({"task_id": tid, "dag_id": 0, "dag_type": "standalone", "parents": []})
+                stream.append(t)
+                tid += 1
+            return stream
 
         if preset == "transformer_burst":
             stream, tid, did = [], 1, 1
@@ -266,11 +282,12 @@ class MissionControlState:
         preset = body.get("preset", "mixed_datacenter")
         tasks = self.build_preset_stream(preset, n_tasks, seed=seed)
 
-        rr_idx = {"i": 0}
-
-        def rr_policy(_f, _cw, _gw):
-            rr_idx["i"] += 1
-            return "CPU" if rr_idx["i"] % 2 == 0 else "GPU"
+        from benchmark import (
+            make_dynamic_policy,
+            make_guided_policy,
+            make_work_stealing_policy,
+        )
+        from fallback_heuristic import heuristic_choice
 
         # Separate non-feedback runtime for static baselines so baselines don't alter engine drift
         baseline_rt = AsyncHeterogeneousRuntime(
@@ -282,8 +299,10 @@ class MissionControlState:
         )
 
         contenders = [
-            ("Always-CPU", baseline_rt, lambda _f, _c, _g: "CPU"),
-            ("Round-Robin", baseline_rt, rr_policy),
+            ("Static Scheduling", baseline_rt, lambda f, _c, _g: heuristic_choice(f)),
+            ("Guided Scheduling", baseline_rt, make_guided_policy(len(tasks))),
+            ("Dynamic Scheduling", baseline_rt, make_dynamic_policy()),
+            ("Work-Stealing (Classical)", baseline_rt, make_work_stealing_policy(42)),
             ("Always-GPU", baseline_rt, lambda _f, _c, _g: "GPU"),
             ("Proposed (C++17 + Queue-EFT + Drift-Adapt)", self.runtime, self.engine.decide_concurrent),
         ]
@@ -293,9 +312,14 @@ class MissionControlState:
         with self.exec_lock:
             for name, rt_inst, pol in contenders:
                 r = rt_inst.execute_stream(tasks, pol)
+                lats = [e["wall_ms"] for e in r["events"]] if r["events"] else [0.0]
+                p99 = float(np.percentile(lats, 99))
+                tps = len(tasks) / max(r["makespan_ms"] / 1000.0, 1e-6)
                 entry = {
                     "strategy": name,
                     "makespan_ms": round(r["makespan_ms"], 3),
+                    "throughput_tps": round(tps, 1),
+                    "p99_latency_ms": round(p99, 3),
                     "gpu_utilization": round(r["gpu_utilization"], 4),
                     "cpu_utilization": round(r["cpu_utilization"], 4),
                 }
@@ -305,10 +329,10 @@ class MissionControlState:
                     proposed_res = r
                     self.monitor.update_runtime_utilization(r["gpu_utilization"], r["cpu_utilization"])
 
-        cpu_ms = next(r["makespan_ms"] for r in results if r["strategy"] == "Always-CPU")
+        static_ms = next(r["makespan_ms"] for r in results if r["strategy"] == "Static Scheduling")
         gpu_ms = next(r["makespan_ms"] for r in results if r["strategy"] == "Always-GPU")
         for r in results:
-            r["speedup_vs_cpu"] = round(cpu_ms / max(r["makespan_ms"], 1e-6), 2)
+            r["speedup_vs_cpu"] = round(static_ms / max(r["makespan_ms"], 1e-6), 2)
             r["speedup_vs_gpu"] = round(gpu_ms / max(r["makespan_ms"], 1e-6), 2)
 
         results.sort(key=lambda x: x["makespan_ms"])
