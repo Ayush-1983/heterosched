@@ -776,13 +776,111 @@
   td.op-fn { max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
   td.op-loc { max-width: 122px; overflow: hidden; text-overflow: ellipsis; }
   .pin-flag { color: var(--vram-text); }
+
+  /* View 6: Execute & Compare */
+  #view-compare .metric-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cmp-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    overflow: hidden;
+  }
+  .cmp-left {
+    display: grid;
+    grid-template-rows: minmax(0, 1.35fr) auto minmax(0, 0.9fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .cmp-right {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .cmp-left > div:not(.pane-hdr):not(.cmp-stdout-grid), .cmp-right > div { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .cmp-textarea {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    resize: none;
+    border: none;
+    outline: none;
+    background: var(--bg-canvas);
+    color: var(--fg-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+  }
+  .cmp-textarea[readonly] { color: var(--fg-secondary); background: #0b0b0f; }
+  .cmp-stdout-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .cmp-stdout-col {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cmp-stdout-col:first-child { border-right: 1px solid var(--border); }
+  .cmp-stdout {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 10px;
+    background: var(--bg-canvas);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--fg-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+  }
+  .cmp-verdict {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    background: #101014;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .cmp-verdict.ok { border-left: 3px solid var(--gpu); background: rgba(16, 185, 129, 0.07); color: var(--gpu-text); }
+  .cmp-verdict.warn { border-left: 3px solid var(--byp); background: rgba(245, 158, 11, 0.08); color: var(--byp-text); }
+  .cmp-verdict.err { border-left: 3px solid #ef4444; background: rgba(239, 68, 68, 0.08); color: #fca5a5; }
+  .cmp-diff {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 10px;
+    background: var(--bg-canvas);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.48;
+    user-select: text;
+  }
+  .diff-ln { white-space: pre-wrap; word-break: break-word; padding: 0 4px; }
+  .diff-add { background: rgba(16, 185, 129, 0.13); color: #6ee7b7; }
+  .diff-del { background: rgba(239, 68, 68, 0.13); color: #fca5a5; }
+  .diff-hunk { color: #93c5fd; }
+  .diff-ctx { color: var(--fg-muted); }
 </style>
 </head>
 <body>
 
-<div class="drop-overlay" id="drop-overlay">Drop GitHub Project (.zip), Vision Frame (.png/.jpg), or Workload Trace (.csv)</div>
+<div class="drop-overlay" id="drop-overlay">Drop Python Script (.py), GitHub Project (.zip), Vision Frame (.png/.jpg), or Trace (.csv)</div>
 <div class="canvas-tooltip" id="tooltip"></div>
-<input type="file" id="hidden-file" accept=".png,.jpg,.jpeg,.webp,.csv,.zip" style="display:none" />
+<input type="file" id="hidden-file" accept=".py,.png,.jpg,.jpeg,.webp,.csv,.zip" style="display:none" />
 
 <div class="workbench">
   <!-- Top Window Bar -->
@@ -856,6 +954,13 @@
               Repo Analyzer
             </span>
             <kbd>5</kbd>
+          </button>
+          <button class="nav-btn" data-view="compare" onclick="switchView('compare')">
+            <span class="nav-btn-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="6 4 20 12 6 20 6 4"/><line x1="4" y1="4" x2="4" y2="20"/></svg>
+              Execute &amp; Compare
+            </span>
+            <kbd>6</kbd>
           </button>
         </div>
 
@@ -1249,6 +1354,111 @@
           </div>
         </div>
       </section>
+
+      <!-- VIEW 6: Execute & Compare (Before vs. After) -->
+      <section class="view-pane" id="view-compare">
+        <div class="toolbar-strip" style="justify-content:space-between;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span style="font-weight:600;white-space:nowrap;flex-shrink:0">Execute &amp; Compare</span>
+            <span class="sep-v"></span>
+            <span class="mono" id="cmp-status" style="color:var(--fg-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Ready · Choose a preset or paste/drop a .py script</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+            <select id="cmp-mode" onchange="onComparePresetChange()" style="width:215px">
+              <option value="mnist_cnn_sync">PyTorch MNIST CNN (Real GPU)</option>
+              <option value="hybrid_cv_pipeline">Hybrid OpenCV + DAG (960 ops)</option>
+              <option value="tiny_guardrail">Tiny Micro-Kernel (Guardrail Test)</option>
+              <option value="custom_script">Custom .py Script (Editable)</option>
+            </select>
+            <button class="btn btn-sm" onclick="document.getElementById('hidden-file').click()">Load .py...</button>
+            <button class="btn btn-sm btn-primary" id="cmp-run-btn" onclick="runExecuteCompareNow()">Run Before vs. After</button>
+          </div>
+        </div>
+
+        <div class="metric-strip">
+          <div class="metric-cell">
+            <div class="m-lbl">Baseline (Before)</div>
+            <div class="m-val" id="cmp-b-time">-- s</div>
+            <div class="m-sub" id="cmp-b-sub">Unpatched subprocess</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Scheduled (After)</div>
+            <div class="m-val" id="cmp-s-time">-- s</div>
+            <div class="m-sub" id="cmp-s-sub">HeteroSched patched</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Verified Speedup</div>
+            <div class="m-val" id="cmp-speedup">--x</div>
+            <div class="m-sub" id="cmp-saved">--</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Effective Runtime</div>
+            <div class="m-val" id="cmp-final">-- s</div>
+            <div class="m-sub" id="cmp-final-sub">Post-guardrail result</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Regression Guardrail</div>
+            <div class="m-val" id="cmp-guard">--</div>
+            <div class="m-sub" id="cmp-guard-sub">Min gain threshold: 1.02x</div>
+          </div>
+        </div>
+
+        <div class="cmp-split">
+          <div class="pane-col cmp-left">
+            <div>
+              <div class="pane-hdr">
+                <span id="cmp-editor-hdr">Target Script Copy (Before Auto-Patch)</span>
+                <span class="mono" id="cmp-filename">mnist_cnn_sync</span>
+              </div>
+              <textarea id="cmp-editor" class="cmp-textarea" spellcheck="false" readonly></textarea>
+            </div>
+            <div class="pane-hdr" style="border-top:1px solid var(--border)">
+              <span>Subprocess Stdout Comparison (Before vs. After)</span>
+              <span class="mono" id="cmp-wall-meta">--</span>
+            </div>
+            <div class="cmp-stdout-grid">
+              <div class="cmp-stdout-col">
+                <div class="pane-hdr" style="background:#0d0d11;color:var(--fg-muted)">
+                  <span>Before (Single-Device / Unpatched)</span>
+                  <span class="mono" id="cmp-b-rc">--</span>
+                </div>
+                <div class="cmp-stdout" id="cmp-b-out">Click "Run Before vs. After" to execute real subprocesses and capture stdout.</div>
+              </div>
+              <div class="cmp-stdout-col">
+                <div class="pane-hdr" style="background:#0d0d11;color:var(--fg-muted)">
+                  <span>After (HeteroSched Runtime)</span>
+                  <span class="mono" id="cmp-s-rc">--</span>
+                </div>
+                <div class="cmp-stdout" id="cmp-s-out">--</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-col cmp-right">
+            <div>
+              <div class="pane-hdr">
+                <span>Built-In Regression Guardrail</span>
+                <span class="mono" id="cmp-raw-ratio">--</span>
+              </div>
+              <div class="cmp-verdict" id="cmp-verdict-banner">Runs an isolated baseline copy first, AST-patches a safe sandbox copy, measures both live processes, and automatically rejects any regression (&lt; 1.02x speedup).</div>
+            </div>
+            <div>
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>Wall-Clock Comparison</span>
+                <span class="mono">lower is faster</span>
+              </div>
+              <div id="cmp-bars-host" style="padding-bottom:6px"></div>
+            </div>
+            <div>
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>Unified AST Auto-Patch Diff</span>
+                <span class="mono" id="cmp-diff-meta">--</span>
+              </div>
+              <div class="cmp-diff" id="cmp-diff-box"><div class="diff-ctx">Unified diff appears after running a comparison.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1260,7 +1470,7 @@
       <span id="sb-lib">Target: libfast_tree</span>
     </div>
     <div class="status-right">
-      <span>1-5 Switch View</span>
+      <span>1-6 Switch View</span>
       <span>Up/Down Navigate Span</span>
       <span>Cmd+R Dispatch</span>
       <span>Cmd+B Policy Race</span>
@@ -1297,6 +1507,11 @@ let visionInitialized = false;
 let repoInitialized = false;
 let repoBusy = false;
 let lastRepoResult = null;
+let cmpInitialized = false;
+let cmpBusy = false;
+let cmpCustomSource = "";
+let cmpCustomFilename = "student_train.py";
+let cmpLastResult = null;
 
 function escapeHtml(v) {
   return String(v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -1335,6 +1550,10 @@ function switchView(viewName) {
     if (viewName === "repo" && !repoInitialized) {
       repoInitialized = true;
       analyzeSampleRepo("action_recognition_opencv_cnn.zip");
+    }
+    if (viewName === "compare" && !cmpInitialized) {
+      cmpInitialized = true;
+      initExecuteCompare();
     }
   });
 }
@@ -2204,10 +2423,203 @@ function loadRepoTraceIntoTimeline() {
   selectSpan(selectedTaskId);
 }
 
+// ---------------- View 6: Execute & Compare (Before vs. After) ----------------
+async function initExecuteCompare() {
+  try {
+    const res = await fetch("/api/execute_compare_defaults");
+    if (res.ok) {
+      const data = await res.json();
+      if (!cmpCustomSource && data.default_custom_script) {
+        cmpCustomSource = data.default_custom_script;
+      }
+    }
+  } catch (e) {
+    // Keep UI functional even if defaults fetch retries on click
+  }
+  onComparePresetChange();
+}
+
+function setCmpStatus(text, cls) {
+  const el = document.getElementById("cmp-status");
+  el.textContent = text;
+  el.className = "mono" + (cls === "busy" ? " repo-busy" : (cls === "err" ? " repo-err" : ""));
+}
+
+function onComparePresetChange() {
+  const mode = document.getElementById("cmp-mode").value;
+  const ed = document.getElementById("cmp-editor");
+  const hdr = document.getElementById("cmp-editor-hdr");
+  const fnEl = document.getElementById("cmp-filename");
+
+  if (mode === "custom_script") {
+    ed.readOnly = false;
+    ed.value = cmpCustomSource || "";
+    hdr.textContent = "Custom Script Editor (Editable Sandbox Copy)";
+    fnEl.textContent = cmpCustomFilename;
+  } else {
+    ed.readOnly = true;
+    hdr.textContent = "Target Script Preview (Sandboxed Preset)";
+    fnEl.textContent = mode + ".py";
+    if (cmpLastResult && cmpLastResult.mode === mode && cmpLastResult.baseline_code) {
+      ed.value = cmpLastResult.baseline_code;
+    } else {
+      ed.value = "# Built-in benchmark preset: " + mode + "\n# Click \"Run Before vs. After\" to execute both baseline and HeteroSched variants\n# in isolated temporary subprocesses and inspect exact wall-clock timings & diff.\n";
+    }
+  }
+}
+
+function renderDiffHtml(diffText) {
+  if (!diffText || !diffText.trim()) {
+    return '<div class="diff-ctx">No AST patch changes were emitted (baseline kept verbatim).</div>';
+  }
+  return diffText.split(/\r?\n/).map(ln => {
+    let cls = "diff-ctx";
+    if (ln.startsWith("+") && !ln.startsWith("+++")) cls = "diff-add";
+    else if (ln.startsWith("-") && !ln.startsWith("---")) cls = "diff-del";
+    else if (ln.startsWith("@@") || ln.startsWith("---") || ln.startsWith("+++")) cls = "diff-hunk";
+    return `<div class="diff-ln ${cls}">${escapeHtml(ln || " ")}</div>`;
+  }).join("");
+}
+
+async function runExecuteCompareNow() {
+  if (cmpBusy) return;
+  const mode = document.getElementById("cmp-mode").value;
+  if (mode === "custom_script") {
+    cmpCustomSource = document.getElementById("cmp-editor").value;
+    if (!cmpCustomSource.trim()) {
+      setCmpStatus("Paste or load a Python (.py) script first", "err");
+      return;
+    }
+  }
+  cmpBusy = true;
+  document.getElementById("cmp-run-btn").disabled = true;
+  setCmpStatus(`Executing Baseline then HeteroSched for "${mode}"...`, "busy");
+
+  try {
+    const payload = mode === "custom_script"
+      ? { mode, script_source: cmpCustomSource, filename: cmpCustomFilename }
+      : { mode };
+    const res = await fetch("/api/execute_compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const d = await res.json();
+    if (!res.ok || d.error) {
+      setCmpStatus(d.error || ("HTTP " + res.status), "err");
+      return;
+    }
+    cmpLastResult = d;
+    renderExecuteCompareResult(d);
+    setCmpStatus(`${d.verdict_label} · total ${d.total_benchmark_wall_s.toFixed(2)}s`, "");
+  } catch (err) {
+    setCmpStatus("Execution failed: " + err.message, "err");
+  } finally {
+    cmpBusy = false;
+    document.getElementById("cmp-run-btn").disabled = false;
+  }
+}
+
+function renderExecuteCompareResult(d) {
+  const b = d.baseline;
+  const s = d.scheduled;
+
+  document.getElementById("cmp-b-time").textContent = `${b.elapsed_s.toFixed(3)} s`;
+  document.getElementById("cmp-b-sub").textContent = b.ok ? "exit code 0" : `exit code ${b.returncode}`;
+  document.getElementById("cmp-s-time").textContent = `${s.elapsed_s.toFixed(3)} s`;
+  document.getElementById("cmp-s-sub").textContent = s.ok ? "exit code 0" : `exit code ${s.returncode}`;
+
+  const spEl = document.getElementById("cmp-speedup");
+  const gEl = document.getElementById("cmp-guard");
+  const banner = document.getElementById("cmp-verdict-banner");
+
+  document.getElementById("cmp-final").textContent = `${d.final_elapsed_s.toFixed(3)} s`;
+  document.getElementById("cmp-final-sub").textContent = d.guardrail_triggered ? "Baseline preserved" : "Scheduled adopted";
+  document.getElementById("cmp-raw-ratio").textContent = `raw ratio: ${Number(d.raw_speedup).toFixed(2)}x`;
+  document.getElementById("cmp-wall-meta").textContent = `Total compare wall: ${d.total_benchmark_wall_s.toFixed(2)}s`;
+
+  if (d.guardrail_status === "ACCEPTED_ACCELERATION") {
+    spEl.textContent = `${Number(d.effective_speedup).toFixed(2)}x`;
+    spEl.style.color = "var(--gpu-text)";
+    document.getElementById("cmp-saved").textContent = `${d.pct_saved.toFixed(1)}% saved (-${d.time_saved_s.toFixed(3)}s)`;
+    gEl.textContent = "ACCEPTED";
+    gEl.style.color = "var(--gpu-text)";
+    document.getElementById("cmp-guard-sub").textContent = "Beat >= 1.02x threshold";
+    banner.className = "cmp-verdict ok";
+    banner.textContent = `${d.verdict_label}. Safe sandbox AST patch passed live timing verification with zero regressions.`;
+  } else if (d.guardrail_status === "ERROR_FALLBACK" || d.guardrail_status === "BASELINE_ERROR") {
+    spEl.textContent = "1.00x";
+    spEl.style.color = "#fca5a5";
+    document.getElementById("cmp-saved").textContent = "0.0% saved (fallback)";
+    gEl.textContent = d.guardrail_status === "BASELINE_ERROR" ? "INPUT ERR" : "FALLBACK";
+    gEl.style.color = "#fca5a5";
+    document.getElementById("cmp-guard-sub").textContent = d.guardrail_status;
+    banner.className = "cmp-verdict err";
+    banner.textContent = d.verdict_label;
+  } else {
+    spEl.textContent = "1.00x";
+    spEl.style.color = "var(--byp-text)";
+    document.getElementById("cmp-saved").textContent = `raw ${Number(d.raw_speedup).toFixed(2)}x < 1.02x -> kept baseline`;
+    gEl.textContent = "FALLBACK";
+    gEl.style.color = "var(--byp-text)";
+    document.getElementById("cmp-guard-sub").textContent = "Regression rejected";
+    banner.className = "cmp-verdict warn";
+    banner.textContent = `${d.verdict_label}. ${d.subtitle || ""}`;
+  }
+
+  // Show actual script & diff
+  if (d.mode !== "custom_script") {
+    document.getElementById("cmp-editor").value = d.baseline_code || "";
+    document.getElementById("cmp-filename").textContent = d.mode + ".py";
+  }
+  document.getElementById("cmp-b-rc").textContent = `${b.elapsed_s.toFixed(3)}s · rc=${b.returncode}`;
+  document.getElementById("cmp-s-rc").textContent = `${s.elapsed_s.toFixed(3)}s · rc=${s.returncode}`;
+  document.getElementById("cmp-b-out").textContent =
+    (b.stdout || "(no stdout)") + (b.stderr ? "\n[stderr]\n" + b.stderr : "");
+  document.getElementById("cmp-s-out").textContent =
+    (s.stdout || "(no stdout)") + (s.stderr ? "\n[stderr]\n" + s.stderr : "");
+
+  // Bars
+  const maxS = Math.max(b.elapsed_s, s.elapsed_s, d.final_elapsed_s, 1e-4);
+  const rows = [
+    { name: "Baseline (Before)", s: b.elapsed_s, col: "#52525b" },
+    { name: "Scheduled (After)", s: s.elapsed_s, col: d.guardrail_triggered ? "#f59e0b" : "#10b981" },
+    { name: "Guardrail Output (Selected)", s: d.final_elapsed_s, col: "#3b82f6" },
+  ];
+  document.getElementById("cmp-bars-host").innerHTML = rows.map(r => {
+    const w = Math.max(3, (r.s / maxS) * 100);
+    return `<div class="bar-table-row">
+      <div class="bar-row-hdr">
+        <span style="color:var(--fg-secondary)">${r.name}</span>
+        <span><strong style="color:var(--fg-primary)">${r.s.toFixed(4)} s</strong></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${r.col}"></div></div>
+    </div>`;
+  }).join("");
+
+  const diffLines = d.diff ? d.diff.trim().split(/\r?\n/).length : 0;
+  document.getElementById("cmp-diff-meta").textContent = `${diffLines} lines`;
+  document.getElementById("cmp-diff-box").innerHTML = renderDiffHtml(d.diff);
+}
+
 // ---------------- File Import & Drag-Drop ----------------
 function handleUploadedFile(file) {
   if (!file) return;
   const lowName = file.name.toLowerCase();
+  if (lowName.endsWith(".py")) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      cmpCustomSource = e.target.result || "";
+      cmpCustomFilename = file.name;
+      cmpInitialized = true;
+      document.getElementById("cmp-mode").value = "custom_script";
+      switchView("compare");
+      onComparePresetChange();
+      setCmpStatus(`Loaded ${file.name} (${cmpCustomSource.length} chars) — click "Run Before vs. After"`, "");
+    };
+    reader.readAsText(file);
+    return;
+  }
   if (lowName.endsWith(".zip")) {
     repoInitialized = true;
     switchView("repo");
@@ -2264,7 +2676,7 @@ window.addEventListener("drop", e => {
 
 // ---------------- Keyboard Shortcuts ----------------
 window.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "r") {
     e.preventDefault();
     dispatchStream();
@@ -2282,6 +2694,7 @@ window.addEventListener("keydown", e => {
     if (e.key === "3") switchView("vision");
     if (e.key === "4") switchView("bench");
     if (e.key === "5") switchView("repo");
+    if (e.key === "6") switchView("compare");
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && activeView === "trace" && filteredEvents.length) {
       e.preventDefault();
       const idx = filteredEvents.findIndex(x => x.task_id === selectedTaskId);
@@ -2305,7 +2718,7 @@ window.addEventListener("resize", () => {
   await dispatchStream();
   loadCppSource();
   const initialView = window.location.hash.replace("#", "");
-  if (["trace", "roofline", "vision", "bench", "repo"].includes(initialView)) switchView(initialView);
+  if (["trace", "roofline", "vision", "bench", "repo", "compare"].includes(initialView)) switchView(initialView);
 
   const es = new EventSource("/api/events");
   es.addEventListener("telemetry", e => applyTelemetrySnapshot(JSON.parse(e.data)));

@@ -42,6 +42,7 @@ except ImportError:
 
 from async_runtime import AsyncHeterogeneousRuntime
 from device_backend import GPU_MODE, warmup_devices
+from execute_compare import BUILTIN_PAIRS, DEFAULT_CUSTOM_SCRIPT, run_execute_compare
 from fallback_heuristic import roofline_choice
 from project_analyzer import analyze_and_benchmark_zip
 from scheduler_engine import SchedulingEngine
@@ -508,6 +509,18 @@ class MissionControlState:
         self.broadcast("repo_analysis", result)
         return result
 
+    def run_execute_compare_action(self, body: dict) -> dict:
+        """Isolated Before vs. After execution + regression guardrail benchmark."""
+        mode = str(body.get("mode", "mnist_cnn_sync"))
+        script_source = body.get("script_source")
+        filename = os.path.basename(str(body.get("filename", "custom_script.py")))[:120] or "custom_script.py"
+        if script_source is not None and len(str(script_source).encode("utf-8")) > 512 * 1024:
+            raise ValueError("Custom script exceeds 512 KB size limit.")
+        with self.exec_lock:
+            result = run_execute_compare(mode=mode, script_source=script_source, filename=filename)
+        self.broadcast("execute_compare", result)
+        return result
+
 
 def make_handler(state: MissionControlState):
     class Handler(BaseHTTPRequestHandler):
@@ -560,6 +573,17 @@ def make_handler(state: MissionControlState):
                 })
                 return
 
+            if path == "/api/execute_compare_defaults":
+                presets = [
+                    {"id": k, "title": v["title"], "subtitle": v["subtitle"]}
+                    for k, v in BUILTIN_PAIRS.items()
+                ]
+                self._send_json({
+                    "default_custom_script": DEFAULT_CUSTOM_SCRIPT,
+                    "presets": presets,
+                })
+                return
+
             if path == "/api/events":
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/event-stream")
@@ -606,6 +630,8 @@ def make_handler(state: MissionControlState):
                     self._send_json(state.run_image_dag_action(body))
                 elif path == "/api/analyze_zip":
                     self._send_json(state.run_analyze_zip_action(body))
+                elif path == "/api/execute_compare":
+                    self._send_json(state.run_execute_compare_action(body))
                 else:
                     self._send_json({"error": f"Unknown endpoint: {path}"}, status=HTTPStatus.NOT_FOUND)
             except Exception as exc:
