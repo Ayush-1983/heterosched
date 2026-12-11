@@ -18,6 +18,9 @@ models/*.dylib
 models/*.so
 models/*.dll
 HeteroSched.app/
+cuda/heterosched_*_bench
+*.nsys-rep
+*.sqlite
 
 # Local scratch, runtime logs & midsem archive backups
 logs/
