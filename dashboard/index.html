@@ -296,6 +296,7 @@
   }
   .btn-primary:hover { background: #d4d4d8; border-color: #d4d4d8; }
   .btn-sm { padding: 3px 8px; font-size: 11px; }
+  .btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
 
   /* Switch Row */
   .switch-row {
@@ -509,7 +510,7 @@
   .scroll-area {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow: auto;
   }
 
   /* Dense Technical Table */
@@ -723,13 +724,65 @@
     z-index: 200;
   }
   .drop-overlay.active { display: flex; }
+
+  /* View 5: Repo Analyzer */
+  .repo-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.58fr 1fr;
+    overflow: hidden;
+  }
+  .repo-right {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 0.9fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .repo-right > div { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .diag-row {
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #16161c;
+    font-size: 11px;
+  }
+  .diag-sev {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding-top: 1px;
+  }
+  .sev-CRITICAL { color: #fca5a5; }
+  .sev-WARN { color: var(--byp-text); }
+  .sev-OPTIMIZED { color: var(--gpu-text); }
+  .sev-INFO { color: var(--cpu-text); }
+  .diag-loc { font-family: var(--font-mono); color: var(--fg-primary); }
+  .diag-code { font-family: var(--font-mono); color: var(--fg-muted); margin-left: 6px; }
+  .diag-msg { color: var(--fg-secondary); margin-top: 2px; line-height: 1.45; user-select: text; }
+  .repo-empty {
+    padding: 18px 12px;
+    color: var(--fg-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .repo-busy { color: var(--byp-text) !important; }
+  .repo-err { color: #fca5a5 !important; }
+  #view-repo table.dense { font-size: 10.5px; }
+  #view-repo table.dense th, #view-repo table.dense td { padding: 4px 5px; }
+  td.op-expr { color: var(--fg-primary); max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  td.op-fn { max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
+  td.op-loc { max-width: 122px; overflow: hidden; text-overflow: ellipsis; }
+  .pin-flag { color: var(--vram-text); }
 </style>
 </head>
 <body>
 
-<div class="drop-overlay" id="drop-overlay">Drop PNG/JPG Frame for Vision Pipeline or CSV Workload Trace</div>
+<div class="drop-overlay" id="drop-overlay">Drop GitHub Project (.zip), Vision Frame (.png/.jpg), or Workload Trace (.csv)</div>
 <div class="canvas-tooltip" id="tooltip"></div>
-<input type="file" id="hidden-file" accept=".png,.jpg,.jpeg,.webp,.csv" style="display:none" />
+<input type="file" id="hidden-file" accept=".png,.jpg,.jpeg,.webp,.csv,.zip" style="display:none" />
 
 <div class="workbench">
   <!-- Top Window Bar -->
@@ -797,6 +850,13 @@
             </span>
             <kbd>4</kbd>
           </button>
+          <button class="nav-btn" data-view="repo" onclick="switchView('repo')">
+            <span class="nav-btn-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 11l-2 2 2 2M14 11l2 2-2 2"/></svg>
+              Repo Analyzer
+            </span>
+            <kbd>5</kbd>
+          </button>
         </div>
 
         <div class="side-group">
@@ -827,7 +887,7 @@
             </button>
             <button class="btn" onclick="document.getElementById('hidden-file').click()">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              Open Image / CSV...
+              Open .zip / Image / CSV...
             </button>
             <div class="switch-row">
               <span>Continuous Loop (1.4s)</span>
@@ -1093,6 +1153,102 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== VIEW 5: REPO ANALYZER ==================== -->
+      <section class="view-pane" id="view-repo">
+        <div class="subbar">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span style="font-weight:600;white-space:nowrap;flex-shrink:0">Project Archive Analyzer</span>
+            <span class="sep-v"></span>
+            <span class="mono" id="repo-status" style="color:var(--fg-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">No archive loaded</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-sm" onclick="analyzeSampleRepo('opencv_invisibility_cloak.zip')">Cloak OpenCV</button>
+            <button class="btn btn-sm" onclick="analyzeSampleRepo('action_recognition_opencv_cnn.zip')">Action CNN</button>
+            <button class="btn btn-sm" onclick="analyzeSampleRepo('gnn_traffic_predictor.zip')">Traffic GNN</button>
+            <button class="btn btn-sm" id="repo-load-trace" onclick="loadRepoTraceIntoTimeline()" disabled>Open in Trace</button>
+            <button class="btn btn-sm btn-primary" onclick="document.getElementById('hidden-file').click()">Open .zip...</button>
+          </div>
+        </div>
+
+        <div class="metric-strip">
+          <div class="metric-cell">
+            <div class="m-lbl">Files / Ops / Edges</div>
+            <div class="m-val" id="rp-scan">--</div>
+            <div class="m-sub" id="rp-scan-sub">AST parse, no execution</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Always-CPU</div>
+            <div class="m-val" id="rp-cpu">-- ms</div>
+            <div class="m-sub" id="rp-cpu-sub">3 worker lanes</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Always-GPU</div>
+            <div class="m-val" id="rp-gpu">-- ms</div>
+            <div class="m-sub" id="rp-gpu-sub">1 stream</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">HeteroSched</div>
+            <div class="m-val" id="rp-prop">-- ms</div>
+            <div class="m-sub" id="rp-prop-sub">median of trials</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">vs Best Baseline</div>
+            <div class="m-val" id="rp-speedup">--x</div>
+            <div class="m-sub" id="rp-speedup-sub">--</div>
+          </div>
+          <div class="metric-cell">
+            <div class="m-lbl">Diagnostics</div>
+            <div class="m-val" id="rp-diag">--</div>
+            <div class="m-sub" id="rp-diag-sub">crit / warn / opt / info</div>
+          </div>
+        </div>
+
+        <div class="repo-split">
+          <div class="pane-col">
+            <div class="pane-hdr">
+              <span>Discovered Compute Operations &amp; Placement</span>
+              <span class="mono" id="repo-op-count">0 ops</span>
+            </div>
+            <div class="scroll-area">
+              <table class="dense">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Location</th><th>Function</th><th>Expression</th><th>Kernel</th>
+                    <th>AI</th><th>Deps</th><th>Input</th><th>Target</th><th>Leaf</th>
+                  </tr>
+                </thead>
+                <tbody id="repo-op-tbody"></tbody>
+              </table>
+              <div class="repo-empty" id="repo-op-empty">Drop a GitHub "Download ZIP" archive anywhere, or pick a sample above.</div>
+            </div>
+          </div>
+
+          <div class="pane-col repo-right">
+            <div>
+              <div class="pane-hdr">
+                <span>Measured Makespan, Recovered DAG Stream</span>
+                <span class="mono" id="repo-bench-meta">--</span>
+              </div>
+              <div id="repo-bars-host"></div>
+            </div>
+            <div>
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>Static Diagnostics</span>
+                <span class="mono" id="repo-diag-meta">--</span>
+              </div>
+              <div class="scroll-area" id="repo-diag-host"></div>
+            </div>
+            <div>
+              <div class="pane-hdr" style="border-top:1px solid var(--border)">
+                <span>Migration Plan (scheduler_sdk)</span>
+                <span class="mono">review before applying</span>
+              </div>
+              <div class="code-viewer selectable" id="repo-patch-box" style="flex:1;height:auto;min-height:0"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1104,7 +1260,7 @@
       <span id="sb-lib">Target: libfast_tree</span>
     </div>
     <div class="status-right">
-      <span>1-4 Switch View</span>
+      <span>1-5 Switch View</span>
       <span>Up/Down Navigate Span</span>
       <span>Cmd+R Dispatch</span>
       <span>Cmd+B Policy Race</span>
@@ -1138,6 +1294,13 @@ let hoverX = null;
 let loopTimer = null;
 let cpuStressOn = false;
 let visionInitialized = false;
+let repoInitialized = false;
+let repoBusy = false;
+let lastRepoResult = null;
+
+function escapeHtml(v) {
+  return String(v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
 
 function fmtBytes(b) {
   if (b >= 1e6) return (b / 1e6).toFixed(2) + " MB";
@@ -1168,6 +1331,10 @@ function switchView(viewName) {
     if (viewName === "vision" && !visionInitialized) {
       visionInitialized = true;
       runVisionPreset("siemens_star");
+    }
+    if (viewName === "repo" && !repoInitialized) {
+      repoInitialized = true;
+      analyzeSampleRepo("action_recognition_opencv_cnn.zip");
     }
   });
 }
@@ -1904,10 +2071,156 @@ async function loadCppSource() {
   }
 }
 
+// ---------------- View 5: Repo Analyzer ----------------
+function setRepoStatus(text, kind) {
+  const el = document.getElementById("repo-status");
+  el.textContent = text;
+  el.classList.toggle("repo-busy", kind === "busy");
+  el.classList.toggle("repo-err", kind === "err");
+}
+
+function analyzeSampleRepo(name) {
+  runRepoAnalysis({ sample_repo: name }, name);
+}
+
+async function runRepoAnalysis(payload, label) {
+  if (repoBusy) return;
+  repoBusy = true;
+  setRepoStatus(`${label}: parsing AST and running 4-policy benchmark...`, "busy");
+  try {
+    const res = await fetch("/api/analyze_zip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      setRepoStatus(`${label}: ${data.error || ("HTTP " + res.status)}`, "err");
+      return;
+    }
+    renderRepoAnalysis(data);
+  } catch (err) {
+    setRepoStatus(`${label}: ${err}`, "err");
+  } finally {
+    repoBusy = false;
+  }
+}
+
+function renderRepoAnalysis(d) {
+  lastRepoResult = d;
+  document.getElementById("repo-load-trace").disabled = !(d.events && d.events.length);
+  const kb = (d.archive_bytes / 1024).toFixed(1);
+  setRepoStatus(`${d.archive_name} · ${kb} KB · ${d.lines_scanned} lines · analyzed in ${d.analysis_seconds.toFixed(2)} s · GPU ${String(d.gpu_mode).toUpperCase()}`, "");
+
+  document.getElementById("rp-scan").textContent = `${d.files_scanned} / ${d.ops_analyzed} / ${d.dataflow_edges}`;
+  document.getElementById("rp-scan-sub").textContent =
+    `${d.functions} functions` + (d.ops_truncated ? ` · first ${d.ops_analyzed} of ${d.ops_discovered}` : "") +
+    (d.parse_errors.length ? ` · ${d.parse_errors.length} unparsable` : "");
+  const byName = {};
+  d.contenders.forEach(c => { byName[c.strategy] = c; });
+  const cpu = byName["Always-CPU"], gpu = byName["Always-GPU"], prop = byName["HeteroSched"];
+  document.getElementById("rp-cpu").textContent = cpu.makespan_ms.toFixed(2) + " ms";
+  document.getElementById("rp-cpu-sub").textContent = `P99 ${cpu.p99_latency_ms.toFixed(2)} ms`;
+  document.getElementById("rp-gpu").textContent = gpu.makespan_ms.toFixed(2) + " ms";
+  document.getElementById("rp-gpu-sub").textContent = `P99 ${gpu.p99_latency_ms.toFixed(2)} ms`;
+  document.getElementById("rp-prop").textContent = prop.makespan_ms.toFixed(2) + " ms";
+  document.getElementById("rp-prop-sub").textContent = `${prop.cpu_tasks} CPU / ${prop.gpu_tasks} GPU tasks`;
+  document.getElementById("rp-speedup").textContent = d.speedup_vs_best_baseline.toFixed(2) + "x";
+  document.getElementById("rp-speedup-sub").textContent = `${d.speedup_vs_cpu.toFixed(2)}x vs CPU · ${d.speedup_vs_gpu.toFixed(2)}x vs GPU`;
+  const sc = d.severity_counts || {};
+  document.getElementById("rp-diag").textContent = `${sc.CRITICAL || 0} / ${sc.WARN || 0} / ${sc.OPTIMIZED || 0} / ${sc.INFO || 0}`;
+
+  // Operation table
+  document.getElementById("repo-op-count").textContent = `${d.ast_plan.length} ops · ${d.cpu_assigned_ops} CPU / ${d.gpu_assigned_ops} GPU`;
+  document.getElementById("repo-op-empty").style.display = d.ast_plan.length ? "none" : "block";
+  document.getElementById("repo-op-tbody").innerHTML = d.ast_plan.map(r => {
+    const dev = r.device === "GPU" ? "tag-gpu" : "tag-cpu";
+    const input = r.data_on_gpu ? '<span class="tag-vram">VRAM</span>' : "Host";
+    const pinned = r.function_mode !== "GREEDY" && r.greedy_device !== r.device;
+    const fn = r.scope === "<module>" ? "module" : r.scope;
+    const title = escapeHtml(`${r.description} | ${r.rule_summary} | conf ${r.confidence}`);
+    return `<tr title="${title}">
+      <td>${r.op_index}</td>
+      <td class="op-loc">${escapeHtml(r.location)}${r.in_loop ? ' <span class="tag-byp">loop</span>' : ""}</td>
+      <td class="op-fn" title="${escapeHtml(fn)}">${escapeHtml(fn)}</td>
+      <td class="op-expr">${escapeHtml(r.expr)}</td>
+      <td>${escapeHtml(r.kind)}</td>
+      <td>${Number(r.compute_intensity).toFixed(2)}</td>
+      <td>${r.parents.length ? escapeHtml(r.parents.join(",")) : "-"}</td>
+      <td>${input}</td>
+      <td class="${dev}">${r.device}${pinned ? ' <span class="pin-flag">pin</span>' : ""}</td>
+      <td>${r.rule_id}</td>
+    </tr>`;
+  }).join("");
+
+  // Benchmark bars (makespan, lower is faster)
+  document.getElementById("repo-bench-meta").textContent =
+    `${d.total_bench_tasks} tasks · ${d.burst_iterations} iterations · ${d.trials} trials`;
+  const maxMs = Math.max(...d.contenders.map(c => c.makespan_ms), 1e-3);
+  document.getElementById("repo-bars-host").innerHTML = d.contenders.map((c, idx) => {
+    const w = Math.max(3, (c.makespan_ms / maxMs) * 100);
+    const col = c.strategy === "HeteroSched" ? "#10b981" : (c.strategy === "Always-GPU" ? "#3b82f6" : "#52525b");
+    return `<div class="bar-table-row">
+      <div class="bar-row-hdr">
+        <span style="color:${idx === 0 ? "var(--fg-primary)" : "var(--fg-secondary)"};font-weight:${idx === 0 ? 600 : 400}">#${idx + 1}  ${escapeHtml(c.strategy)}</span>
+        <span><strong style="color:var(--fg-primary)">${c.makespan_ms.toFixed(2)} ms</strong> · P99 ${c.p99_latency_ms.toFixed(2)} ms · range ${c.makespan_min_ms.toFixed(2)}-${c.makespan_max_ms.toFixed(2)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col}"></div></div>
+    </div>`;
+  }).join("");
+
+  // Diagnostics
+  document.getElementById("repo-diag-meta").textContent =
+    d.diagnostics_total > d.diagnostics.length ? `${d.diagnostics.length} of ${d.diagnostics_total}` : `${d.diagnostics.length}`;
+  document.getElementById("repo-diag-host").innerHTML = d.diagnostics.length ? d.diagnostics.map(x => `
+    <div class="diag-row">
+      <div class="diag-sev sev-${escapeHtml(x.severity)}">${escapeHtml(x.severity)}</div>
+      <div>
+        <span class="diag-loc">${escapeHtml(x.location)}</span><span class="diag-code">${escapeHtml(x.code)}</span>
+        <div class="diag-msg">${escapeHtml(x.message)}</div>
+      </div>
+    </div>`).join("") : '<div class="repo-empty">No anti-patterns detected.</div>';
+
+  document.getElementById("repo-patch-box").textContent = d.refactoring_patch || "";
+}
+
+function loadRepoTraceIntoTimeline() {
+  const d = lastRepoResult;
+  if (!d || !d.events || !d.events.length) return;
+  const prop = d.contenders.find(c => c.strategy === "HeteroSched");
+  allEvents = d.events;
+  lastMakespanMs = Math.max(...d.events.map(e => e.end_ms), 0.001);
+  const sumMs = d.events.reduce((a, e) => a + e.wall_ms, 0);
+  const vramHits = d.events.filter(e => e.data_on_gpu && e.predicted_device === "GPU").length;
+  document.getElementById("m-makespan").textContent = lastMakespanMs.toFixed(2) + " ms";
+  document.getElementById("m-sum").textContent = `Active work: ${sumMs.toFixed(2)} ms`;
+  document.getElementById("m-overlap").textContent = (sumMs / lastMakespanMs).toFixed(2) + "x";
+  document.getElementById("m-gpuutil").textContent = (prop.gpu_utilization * 100).toFixed(1) + "%";
+  document.getElementById("m-vramhits").textContent = `VRAM hits: ${vramHits}`;
+  document.getElementById("m-cpuutil").textContent = (prop.cpu_utilization * 100).toFixed(1) + "%";
+  selectedTaskId = allEvents[0].task_id;
+  switchView("trace");
+  applyFilterAndRender();
+  selectSpan(selectedTaskId);
+}
+
 // ---------------- File Import & Drag-Drop ----------------
 function handleUploadedFile(file) {
   if (!file) return;
-  if (file.name.toLowerCase().endsWith(".csv")) {
+  const lowName = file.name.toLowerCase();
+  if (lowName.endsWith(".zip")) {
+    repoInitialized = true;
+    switchView("repo");
+    if (file.size > 15 * 1024 * 1024) {
+      setRepoStatus(`${file.name}: ${(file.size / 1048576).toFixed(1)} MB exceeds the 15 MB limit`, "err");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => runRepoAnalysis({ zip_base64: e.target.result, filename: file.name }, file.name);
+    reader.readAsDataURL(file);
+    return;
+  }
+  if (lowName.endsWith(".csv")) {
     const reader = new FileReader();
     reader.onload = e => {
       const tasks = [];
@@ -1968,6 +2281,7 @@ window.addEventListener("keydown", e => {
     if (e.key === "2") switchView("roofline");
     if (e.key === "3") switchView("vision");
     if (e.key === "4") switchView("bench");
+    if (e.key === "5") switchView("repo");
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && activeView === "trace" && filteredEvents.length) {
       e.preventDefault();
       const idx = filteredEvents.findIndex(x => x.task_id === selectedTaskId);
@@ -1990,6 +2304,8 @@ window.addEventListener("resize", () => {
   applyTelemetrySnapshot(await stRes.json());
   await dispatchStream();
   loadCppSource();
+  const initialView = window.location.hash.replace("#", "");
+  if (["trace", "roofline", "vision", "bench", "repo"].includes(initialView)) switchView(initialView);
 
   const es = new EventSource("/api/events");
   es.addEventListener("telemetry", e => applyTelemetrySnapshot(JSON.parse(e.data)));

@@ -43,6 +43,7 @@ except ImportError:
 from async_runtime import AsyncHeterogeneousRuntime
 from device_backend import GPU_MODE, warmup_devices
 from fallback_heuristic import roofline_choice
+from project_analyzer import analyze_and_benchmark_zip
 from scheduler_engine import SchedulingEngine
 from scheduler_sdk import run_image_cv_dag
 from telemetry_monitor import ChaosInjector, HardwareTelemetryMonitor
@@ -57,6 +58,14 @@ from workloads import (
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD_HTML = os.path.join(BASE_DIR, "dashboard", "index.html")
+SAMPLE_REPO_DIR = os.path.join(BASE_DIR, "sample_repos")
+SAMPLE_REPOS = (
+    "opencv_invisibility_cloak.zip",
+    "action_recognition_opencv_cnn.zip",
+    "gnn_traffic_predictor.zip",
+)
+MAX_ZIP_UPLOAD_BYTES = 15 * 1024 * 1024
+MAX_REQUEST_BODY_BYTES = 24 * 1024 * 1024  # base64 of a 15 MB archive plus JSON envelope
 
 
 def _json_default(obj):
@@ -84,6 +93,9 @@ class MissionControlState:
             feedback_fn=self.engine.record_feedback,
             extra_gpu_delay_fn=lambda: self.chaos.gpu_contention_Delay_us,
         )
+        self.cpu_workers = cpu_workers
+        # Isolated engine for repo analysis so chaos-induced drift state never skews it
+        self.analyzer_engine = SchedulingEngine(prefer_cpp=True, enable_online_adaptation=False)
         self.exec_lock = threading.Lock()
         self.sse_clients: set[queue.Queue] = set()
         self.sse_lock = threading.Lock()
@@ -455,6 +467,47 @@ class MissionControlState:
         self.broadcast("image_dag_result", resp)
         return resp
 
+    def run_analyze_zip_action(self, body: dict) -> dict:
+        """Static AST analysis + live 4-policy benchmark of a project `.zip`.
+        Accepts either a bundled `sample_repo` name or an uploaded `zip_base64`."""
+        sample = body.get("sample_repo")
+        if sample:
+            if sample not in SAMPLE_REPOS:
+                raise ValueError(f"Unknown sample repo: {sample!r}")
+            path = os.path.join(SAMPLE_REPO_DIR, sample)
+            if not os.path.isfile(path):
+                raise ValueError(f"Sample archive missing: run `python3 generate_sample_repos.py` ({sample})")
+            with open(path, "rb") as fh:
+                zip_bytes = fh.read()
+            archive_name = sample
+            source = "sample"
+        else:
+            b64_str = body.get("zip_base64", "")
+            if not b64_str:
+                raise ValueError("Provide `sample_repo` or `zip_base64`.")
+            if "," in b64_str[:128]:
+                b64_str = b64_str.split(",", 1)[1]
+            if len(b64_str) > (MAX_ZIP_UPLOAD_BYTES * 4) // 3 + 8:
+                raise ValueError(f"Archive exceeds {MAX_ZIP_UPLOAD_BYTES // (1024 * 1024)} MB upload limit.")
+            try:
+                zip_bytes = base64.b64decode(b64_str, validate=True)
+            except (ValueError, TypeError) as exc:
+                raise ValueError("Upload is not valid base64.") from exc
+            if zip_bytes[:4] not in (b"PK\x03\x04", b"PK\x05\x06"):
+                raise ValueError("Upload is not a .zip archive (missing PK signature).")
+            archive_name = os.path.basename(str(body.get("filename", "uploaded_repo.zip")))[:120] or "uploaded_repo.zip"
+            source = "upload"
+
+        with self.exec_lock:
+            result = analyze_and_benchmark_zip(
+                zip_bytes, archive_name, engine=self.analyzer_engine, cpu_workers=self.cpu_workers
+            )
+        result["source"] = source
+        result["archive_bytes"] = len(zip_bytes)
+        result["engine_backend"] = self.analyzer_engine.backend_name
+        self.broadcast("repo_analysis", result)
+        return result
+
 
 def make_handler(state: MissionControlState):
     class Handler(BaseHTTPRequestHandler):
@@ -475,6 +528,10 @@ def make_handler(state: MissionControlState):
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0:
                 return {}
+            if length > MAX_REQUEST_BODY_BYTES:
+                # Drain nothing; refuse oversized bodies before reading them into memory
+                self.close_connection = True
+                raise ValueError(f"Request body too large ({length} bytes).")
             raw = self.rfile.read(length).decode("utf-8")
             return json.loads(raw) if raw else {}
 
@@ -547,6 +604,8 @@ def make_handler(state: MissionControlState):
                     self._send_json(state.toggle_chaos_action(body))
                 elif path == "/api/image_dag":
                     self._send_json(state.run_image_dag_action(body))
+                elif path == "/api/analyze_zip":
+                    self._send_json(state.run_analyze_zip_action(body))
                 else:
                     self._send_json({"error": f"Unknown endpoint: {path}"}, status=HTTPStatus.NOT_FOUND)
             except Exception as exc:

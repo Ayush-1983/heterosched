@@ -1,6 +1,6 @@
 # AI-Driven Heterogeneous CPU–GPU Runtime Scheduler (FF-180)
 
-An end-to-end heterogeneous CPU–GPU task & DAG runtime scheduler featuring a **transpiled C++17 sub-microsecond hot path**, **concurrent dual-queue execution with Earliest-Finish-Time (EFT) work stealing**, **PCIe & VRAM tensor-locality awareness**, **Roofline Scheduling Tax Bypass**, **closed-loop online drift adaptation**, a **1-line `@schedule_task` Python SDK**, and an **offline-ready Live Mission Control Web Dashboard**.
+An end-to-end heterogeneous CPU–GPU task & DAG runtime scheduler featuring a **transpiled C++17 sub-microsecond hot path**, **concurrent dual-queue execution with Earliest-Finish-Time (EFT) work stealing**, **PCIe & VRAM tensor-locality awareness**, **Roofline Scheduling Tax Bypass**, **closed-loop online drift adaptation**, a **1-line `@schedule_task` Python SDK**, a **static AST GitHub `.zip` Repository Analyzer & Live Benchmarker**, and an **offline-ready Desktop & Web Profiler Workbench**.
 
 ---
 
@@ -21,7 +21,9 @@ An end-to-end heterogeneous CPU–GPU task & DAG runtime scheduler featuring a *
 | `async_runtime.py` | Layer 4 — Concurrent Runtime Core | Multi-worker CPU thread pool + serialized GPU stream executing DAGs concurrently + Gantt timeline plotter |
 | `telemetry_monitor.py` | Layer 7 — Hardware Telemetry & Chaos | Live `psutil` + auto-detected `amd-smi` / `rocm-smi` / `nvidia-smi` sensors + `ChaosInjector` |
 | `scheduler_sdk.py` | Developer SDK & Vision Pipeline | 1-line `@schedule_task` decorator + real 4-stage Computer Vision image DAG (`run_image_cv_dag`) |
-| `app.py` + `dashboard/` | Live Mission Control Web UI | Zero-dependency HTTP + SSE live dashboard (Gantt, Roofline, C++17 Rule Inspector, Image/CSV Dropzone, 4-Way Strategy Race, Live Chaos Toggle) |
+| `project_analyzer.py` | Static AST Repo `.zip` Analyzer | In-memory Python/Jupyter (`.py`/`.ipynb`) AST scanner with def-use dataflow recovery, anti-pattern detection (`.item()` loop sync stalls, loop PCIe copies), C++17 + function-level residency planning, 4-policy live benchmark, and `@schedule_task` migration patch generation |
+| `sample_repos/` | Sample Student `.zip` Archives | Bundled `.zip` projects (`opencv_invisibility_cloak.zip`, `action_recognition_opencv_cnn.zip`, `gnn_traffic_predictor.zip`) generated via `generate_sample_repos.py` |
+| `app.py` + `dashboard/` | Live Runtime Profiler Workbench | Zero-dependency HTTP + SSE profiler UI (Execution Trace Gantt, Roofline Analyzer, Vision DAG Studio, Benchmarks & C++17 AST, and View `5` GitHub `.zip` Repo Analyzer) |
 
 ---
 
@@ -39,14 +41,17 @@ python3 runtime_core.py --n_tasks 28 --seed 42
 python3 benchmark.py
 python3 chaos_demo.py
 
-# 3. Launch Native Desktop App (HeteroSched.app on macOS / Frameless Window on Ubuntu)
+# 3. Inspect & benchmark any GitHub Python/OpenCV/PyTorch .zip repository from CLI
+python3 project_analyzer.py sample_repos/action_recognition_opencv_cnn.zip
+
+# 4. Launch Native Desktop App (HeteroSched.app on macOS / Frameless Window on Ubuntu)
 python3 desktop_app.py
 
 # (Or run headless/browser server directly on a fixed port)
 python3 app.py --port 8765
 ```
 
-Open `http://127.0.0.1:8765` in your browser to dispatch DAG streams, drag-and-drop any `.png`/`.jpg` image or `.csv` workload, run a live **4-Way Strategy Race**, inspect C++17 decision rules, and inject live CPU contention chaos.
+Open `http://127.0.0.1:8765` (or `HeteroSched.app`) to dispatch DAG streams, drag-and-drop any GitHub project `.zip`, `.png`/`.jpg` image, or `.csv` workload, run a live **4-Policy Race**, inspect C++17 decision rules, and inject live CPU/GPU contention faults.
 
 ---
 

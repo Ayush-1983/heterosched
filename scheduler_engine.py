@@ -19,6 +19,7 @@ import ctypes
 import json
 import os
 import sys
+from collections import deque
 import threading
 import time
 
@@ -37,6 +38,9 @@ from fallback_heuristic import (
 
 CONFIDENCE_THRESHOLD = 0.65
 DRIFT_ALERT_THRESHOLD = 1.80
+DRIFT_CLEAR_THRESHOLD = 1.20   # hysteresis: leave a DEGRADED state only once slowdown clears
+DRIFT_WINDOW = 3               # 3-sample median filters single OS scheduling hiccups
+DRIFT_RATIO_CAP = 12.0         # one pathological sample can never dominate the EWMA
 EWMA_ALPHA = 0.30
 
 DEFAULT_FEATURES = [
@@ -112,6 +116,8 @@ class SchedulingEngine:
         self._gpu_calibrated_baseline: dict[tuple, float] = {}
         self._drift_state = "NOMINAL"
         self._drift_events: list[dict] = []
+        self._cpu_ratio_window: deque = deque(maxlen=DRIFT_WINDOW)
+        self._gpu_ratio_window: deque = deque(maxlen=DRIFT_WINDOW)
 
         if os.path.exists("models/tree_rules.json"):
             try:
@@ -223,33 +229,52 @@ class SchedulingEngine:
         )
 
         with self._lock:
+            # Robust drift estimation: each per-task slowdown ratio is capped, pushed
+            # into a short window, and the EWMA consumes the window *median*. A single
+            # OS-scheduling hiccup (common on laptops) cannot flip the state, while a
+            # sustained slowdown (thermal throttling, co-located load) still crosses
+            # the threshold within a few tasks.
             if device == "CPU":
-                nominal = self._cpu_calibrated_baseline.get(key)
-                if nominal is None:
-                    if self._drift_state == "NOMINAL":
-                        self._cpu_calibrated_baseline[key] = max(actual_wall_us, 15.0)
-                        nominal = self._cpu_calibrated_baseline[key]
-                    else:
-                        nominal = max(self._estimate_runtime_cpu_us(task_features), 25.0)
-                if nominal >= 40.0 or actual_wall_us >= 150.0:
-                    ratio = min(20.0, max(0.4, actual_wall_us / max(nominal, 20.0)))
-                    self._cpu_drift_mult = (1.0 - EWMA_ALPHA) * self._cpu_drift_mult + EWMA_ALPHA * ratio
+                baselines, window, floor_us = self._cpu_calibrated_baseline, self._cpu_ratio_window, 20.0
+                est_fn, est_floor = self._estimate_runtime_cpu_us, 25.0
             else:
-                nominal = self._gpu_calibrated_baseline.get(key)
-                if nominal is None:
-                    if self._drift_state == "NOMINAL":
-                        self._gpu_calibrated_baseline[key] = max(actual_wall_us, 50.0)
-                        nominal = self._gpu_calibrated_baseline[key]
-                    else:
-                        nominal = max(self._estimate_gpu_time_us(task_features), 65.0)
-                ratio = min(20.0, max(0.4, actual_wall_us / max(nominal, 50.0)))
-                self._gpu_drift_mult = (1.0 - EWMA_ALPHA) * self._gpu_drift_mult + EWMA_ALPHA * ratio
+                baselines, window, floor_us = self._gpu_calibrated_baseline, self._gpu_ratio_window, 50.0
+                est_fn, est_floor = self._estimate_gpu_time_us, 65.0
 
-            new_state = "NOMINAL"
-            if self._cpu_drift_mult >= DRIFT_ALERT_THRESHOLD and self._cpu_drift_mult >= self._gpu_drift_mult:
-                new_state = "CPU_DEGRADED"
-            elif self._gpu_drift_mult >= DRIFT_ALERT_THRESHOLD:
-                new_state = "GPU_DEGRADED"
+            nominal = baselines.get(key)
+            if nominal is None:
+                if self._drift_state == "NOMINAL":
+                    baselines[key] = max(actual_wall_us, floor_us * 0.75)
+                    nominal = baselines[key]
+                else:
+                    nominal = max(est_fn(task_features), est_floor)
+
+            measurable = device != "CPU" or nominal >= 40.0 or actual_wall_us >= 150.0
+            if measurable:
+                ratio = min(DRIFT_RATIO_CAP, max(0.4, actual_wall_us / max(nominal, floor_us)))
+                window.append(ratio)
+                robust = float(np.median(window)) if len(window) >= 3 else min(ratio, 1.5)
+                if device == "CPU":
+                    self._cpu_drift_mult = (1.0 - EWMA_ALPHA) * self._cpu_drift_mult + EWMA_ALPHA * robust
+                else:
+                    self._gpu_drift_mult = (1.0 - EWMA_ALPHA) * self._gpu_drift_mult + EWMA_ALPHA * robust
+                # While healthy, let baselines track normal run-to-run variation slowly
+                if self._drift_state == "NOMINAL" and 0.5 <= ratio <= 1.5:
+                    baselines[key] = 0.9 * nominal + 0.1 * actual_wall_us
+
+            cpu_m, gpu_m = self._cpu_drift_mult, self._gpu_drift_mult
+            new_state = self._drift_state
+            if self._drift_state == "NOMINAL":
+                if cpu_m >= DRIFT_ALERT_THRESHOLD and cpu_m >= gpu_m:
+                    new_state = "CPU_DEGRADED"
+                elif gpu_m >= DRIFT_ALERT_THRESHOLD:
+                    new_state = "GPU_DEGRADED"
+            elif self._drift_state == "CPU_DEGRADED":
+                if cpu_m < DRIFT_CLEAR_THRESHOLD:
+                    new_state = "GPU_DEGRADED" if gpu_m >= DRIFT_ALERT_THRESHOLD else "NOMINAL"
+            elif self._drift_state == "GPU_DEGRADED":
+                if gpu_m < DRIFT_CLEAR_THRESHOLD:
+                    new_state = "CPU_DEGRADED" if cpu_m >= DRIFT_ALERT_THRESHOLD else "NOMINAL"
 
             if new_state != self._drift_state:
                 self._drift_state = new_state
@@ -273,6 +298,8 @@ class SchedulingEngine:
             self._cpu_drift_mult = 1.0
             self._gpu_drift_mult = 1.0
             self._drift_state = "NOMINAL"
+            self._cpu_ratio_window.clear()
+            self._gpu_ratio_window.clear()
 
     def decide(self, task_features: dict) -> dict:
         t_start = time.perf_counter()
