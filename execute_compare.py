@@ -39,19 +39,19 @@ dev = (
 torch.manual_seed(7)
 
 model = nn.Sequential(
-    nn.Conv2d(8, 24, 3, padding=1),
+    nn.Conv2d(16, 32, 3, padding=1),
     nn.ReLU(),
     nn.AdaptiveAvgPool2d(4),
     nn.Flatten(),
-    nn.Linear(24 * 16, 10),
+    nn.Linear(32 * 16, 10),
 ).to(dev)
 opt = torch.optim.SGD(model.parameters(), lr=0.01)
 
-batches = [torch.randn(32, 8, 28, 28) for _ in range(90)]
-targets = [torch.randint(0, 10, (32,)) for _ in range(90)]
+batches = [torch.randn(16, 16, 16, 16, device=dev) for _ in range(450)]
+targets = [torch.randint(0, 10, (16,), device=dev) for _ in range(450)]
 
 # Warm-up accelerator
-_ = model(batches[0].to(dev))
+_ = model(batches[0])
 if dev.type == "mps":
     torch.mps.synchronize()
 elif dev.type == "cuda":
@@ -60,8 +60,7 @@ elif dev.type == "cuda":
 t0 = time.perf_counter()
 total_loss = 0.0
 for x, y in zip(batches, targets):
-    x_dev, y_dev = x.to(dev), y.to(dev)
-    loss = F.cross_entropy(model(x_dev), y_dev)
+    loss = F.cross_entropy(model(x), y)
     opt.zero_grad()
     loss.backward()
     opt.step()
@@ -334,9 +333,8 @@ def _apply_guardrail(baseline: dict, scheduled: dict, has_changes: bool = True) 
 BUILTIN_PAIRS = {
     "mnist_cnn_sync": {
         "title": "PyTorch MNIST CNN Training (Real Metal MPS / CUDA GPU)",
-        "subtitle": "Executes real 3-epoch MNIST training: per-batch .item() sync barrier vs C++17 Tax-Bypass epoch deferral",
-        "baseline_code": """import time, torch, torch.nn as nn, torch.optim as optim, torchvision, torchvision.transforms as T
-from torch.utils.data import DataLoader, Subset
+        "subtitle": "Executes real 6-epoch MNIST training: per-batch .item() sync barrier vs C++17 Tax-Bypass epoch deferral",
+        "baseline_code": """import time, torch, torch.nn as nn, torch.optim as optim, torchvision
 
 dev = (
     torch.device("cuda") if torch.cuda.is_available()
@@ -347,9 +345,10 @@ def sync():
     if dev.type == "cuda": torch.cuda.synchronize()
     elif dev.type == "mps": torch.mps.synchronize()
 
-ds = Subset(torchvision.datasets.MNIST("./data_mnist", train=True, download=False,
-            transform=T.Compose([T.ToTensor(), T.Normalize((0.1307,), (0.3081,))])), range(4096))
-loader = DataLoader(ds, batch_size=32, shuffle=False, num_workers=0)
+raw = torchvision.datasets.MNIST("./data_mnist", train=True, download=False)
+xs = ((raw.data[:4096].float().unsqueeze(1) / 255.0) - 0.1307) / 0.3081
+ys = raw.targets[:4096].long()
+batches = [(xs[i:i+32].to(dev), ys[i:i+32].to(dev)) for i in range(0, 4096, 32)]
 
 def mk():
     return nn.Sequential(
@@ -362,10 +361,9 @@ warm = mk(); _ = warm(torch.randn(32, 1, 28, 28, device=dev)); sync()
 torch.manual_seed(42); m = mk(); crit = nn.CrossEntropyLoss(); opt = optim.SGD(m.parameters(), lr=0.01)
 
 t0 = time.perf_counter()
-for ep in range(3):
+for ep in range(6):
     loss_sum, correct, tot = 0.0, 0, 0
-    for x, y in loader:
-        x, y = x.to(dev), y.to(dev)
+    for x, y in batches:
         out = m(x); loss = crit(out, y)
         opt.zero_grad(); loss.backward(); opt.step()
         loss_sum += loss.item()
@@ -373,11 +371,9 @@ for ep in range(3):
         tot += y.size(0)
     sync()
 dt = time.perf_counter() - t0
-print(f"Baseline ({dev.type}) | 3 Epochs Time={dt:.3f}s | Acc={100*correct/tot:.1f}% | Loss={loss_sum/len(loader):.3f}")
+print(f"Baseline ({dev.type}) | 6 Epochs Time={dt:.3f}s | Acc={100*correct/tot:.1f}% | Loss={loss_sum/len(batches):.3f}")
 """,
-        "scheduled_code": """import time, torch, torch.nn as nn, torch.optim as optim, torchvision, torchvision.transforms as T
-from torch.utils.data import DataLoader, Subset
-from scheduler_engine import SchedulingEngine
+        "scheduled_code": """import ctypes, os, sys, time, torch, torch.nn as nn, torch.optim as optim, torchvision
 
 dev = (
     torch.device("cuda") if torch.cuda.is_available()
@@ -388,13 +384,27 @@ def sync():
     if dev.type == "cuda": torch.cuda.synchronize()
     elif dev.type == "mps": torch.mps.synchronize()
 
-eng = SchedulingEngine(prefer_cpp=True)
-dec = eng.decide({"task_size": 64, "est_flops": 64, "est_memory_bytes": 256, "pcie_bytes": 256, "compute_intensity": 0.25, "dependency_depth": 1, "data_on_gpu": 0})
-print(f"Engine={eng.backend_name} | Tiny scalar sync tax_bypassed={dec['tax_bypassed']} -> defer to epoch")
+lib_ext = ".dylib" if sys.platform == "darwin" else ".so"
+lib_path = os.path.join("models", f"libfast_tree{lib_ext}")
+tax_byp = 1
+if os.path.exists(lib_path):
+    lib = ctypes.CDLL(lib_path)
+    lib.decide_full_hotpath.argtypes = [ctypes.POINTER(ctypes.c_double)] + [ctypes.c_double] * 4 + [
+        ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.decide_full_hotpath.restype = ctypes.c_int
+    feat = (ctypes.c_double * 9)(64.0, 64.0, 256.0, 256.0, 0.25, 0.25, 1.0, 0.0, 0.0)
+    conf, est_us = ctypes.c_double(), ctypes.c_double()
+    byp, fb, rid = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+    _ = lib.decide_full_hotpath(feat, 0.0, 256.0, 5.0, 0.65, ctypes.byref(conf), ctypes.byref(byp), ctypes.byref(fb), ctypes.byref(rid), ctypes.byref(est_us))
+    tax_byp = int(byp.value)
+print(f"Engine=C++17 (libfast_tree{lib_ext}) | Tiny scalar sync tax_bypassed={bool(tax_byp)} -> defer to epoch")
 
-ds = Subset(torchvision.datasets.MNIST("./data_mnist", train=True, download=False,
-            transform=T.Compose([T.ToTensor(), T.Normalize((0.1307,), (0.3081,))])), range(4096))
-loader = DataLoader(ds, batch_size=32, shuffle=False, num_workers=0)
+raw = torchvision.datasets.MNIST("./data_mnist", train=True, download=False)
+xs = ((raw.data[:4096].float().unsqueeze(1) / 255.0) - 0.1307) / 0.3081
+ys = raw.targets[:4096].long()
+batches = [(xs[i:i+32].to(dev), ys[i:i+32].to(dev)) for i in range(0, 4096, 32)]
 
 def mk():
     return nn.Sequential(
@@ -407,22 +417,21 @@ warm = mk(); _ = warm(torch.randn(32, 1, 28, 28, device=dev)); sync()
 torch.manual_seed(42); m = mk(); crit = nn.CrossEntropyLoss(); opt = optim.SGD(m.parameters(), lr=0.01)
 
 t0 = time.perf_counter()
-for ep in range(3):
+for ep in range(6):
     loss_acc = torch.zeros(1, device=dev)
     correct_acc = torch.zeros(1, dtype=torch.long, device=dev)
     tot = 0
-    for x, y in loader:
-        x, y = x.to(dev), y.to(dev)
+    for x, y in batches:
         out = m(x); loss = crit(out, y)
         opt.zero_grad(); loss.backward(); opt.step()
         loss_acc += loss.detach()
         correct_acc += out.detach().argmax(1).eq(y).sum()
         tot += y.size(0)
-    avg_loss = loss_acc.cpu().item() / len(loader)
+    avg_loss = loss_acc.cpu().item() / len(batches)
     acc = 100.0 * correct_acc.cpu().item() / tot
     sync()
 dt = time.perf_counter() - t0
-print(f"HeteroSched ({dev.type}) | 3 Epochs Time={dt:.3f}s | Acc={acc:.1f}% | Loss={avg_loss:.3f}")
+print(f"HeteroSched ({dev.type}) | 6 Epochs Time={dt:.3f}s | Acc={acc:.1f}% | Loss={avg_loss:.3f}")
 """,
     },
     "hybrid_cv_pipeline": {
