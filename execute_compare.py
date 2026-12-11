@@ -345,9 +345,15 @@ def sync():
     if dev.type == "cuda": torch.cuda.synchronize()
     elif dev.type == "mps": torch.mps.synchronize()
 
-raw = torchvision.datasets.MNIST("./data_mnist", train=True, download=False)
-xs = ((raw.data[:4096].float().unsqueeze(1) / 255.0) - 0.1307) / 0.3081
-ys = raw.targets[:4096].long()
+try:
+    raw = torchvision.datasets.MNIST("./data_mnist", train=True, download=False)
+    xs = ((raw.data[:4096].float().unsqueeze(1) / 255.0) - 0.1307) / 0.3081
+    ys = raw.targets[:4096].long()
+except Exception:
+    torch.manual_seed(42)
+    ys = torch.arange(4096) % 10
+    tmpl = torch.randn(10, 1, 28, 28) * 1.8
+    xs = tmpl[ys] + torch.randn(4096, 1, 28, 28) * 0.45
 batches = [(xs[i:i+32].to(dev), ys[i:i+32].to(dev)) for i in range(0, 4096, 32)]
 
 def mk():
@@ -401,9 +407,15 @@ if os.path.exists(lib_path):
     tax_byp = int(byp.value)
 print(f"Engine=C++17 (libfast_tree{lib_ext}) | Tiny scalar sync tax_bypassed={bool(tax_byp)} -> defer to epoch")
 
-raw = torchvision.datasets.MNIST("./data_mnist", train=True, download=False)
-xs = ((raw.data[:4096].float().unsqueeze(1) / 255.0) - 0.1307) / 0.3081
-ys = raw.targets[:4096].long()
+try:
+    raw = torchvision.datasets.MNIST("./data_mnist", train=True, download=False)
+    xs = ((raw.data[:4096].float().unsqueeze(1) / 255.0) - 0.1307) / 0.3081
+    ys = raw.targets[:4096].long()
+except Exception:
+    torch.manual_seed(42)
+    ys = torch.arange(4096) % 10
+    tmpl = torch.randn(10, 1, 28, 28) * 1.8
+    xs = tmpl[ys] + torch.randn(4096, 1, 28, 28) * 0.45
 batches = [(xs[i:i+32].to(dev), ys[i:i+32].to(dev)) for i in range(0, 4096, 32)]
 
 def mk():
@@ -499,6 +511,20 @@ print(f"Unfiltered Wrapper Attempt | 400x vector_add(128) Time={dt*1000:.3f} ms 
 }
 
 
+def _ensure_mnist_downloaded() -> None:
+    """Downloads MNIST into `./data_mnist` outside benchmark timing if gitignored folder is absent."""
+    mnist_root = os.path.join(BASE_DIR, "data_mnist")
+    raw_dir = os.path.join(mnist_root, "MNIST", "raw")
+    if os.path.isdir(raw_dir) and any(os.scandir(raw_dir)):
+        return
+    try:
+        import torchvision
+        torchvision.datasets.MNIST(mnist_root, train=True, download=True)
+    except Exception:
+        # Offline fallback inside the preset script will supply 4096 deterministic 28x28 tensors
+        pass
+
+
 def run_execute_compare(
     mode: str = "mnist_cnn_sync",
     script_source: Optional[str] = None,
@@ -524,6 +550,9 @@ def run_execute_compare(
         has_changes = bool(notes)
         b_code, s_code = raw_src, patched_src
     elif mode in BUILTIN_PAIRS:
+        if mode == "mnist_cnn_sync":
+            _ensure_mnist_downloaded()
+            t_wall0 = time.perf_counter()
         spec = BUILTIN_PAIRS[mode]
         title = spec["title"]
         subtitle = spec["subtitle"]
