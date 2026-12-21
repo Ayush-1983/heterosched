@@ -26,6 +26,8 @@ cuda/heterosched_*_bench
 logs/
 backups/
 PROJECT_HANDOFF-2.md
+docs/Ayush_Architecture_Viva_Playbook.*
+docs/build_ayush_playbook.py
 
 # Virtual environments
 .venv/
